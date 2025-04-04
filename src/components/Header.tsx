@@ -1,7 +1,16 @@
 import ThemeToggle from "./ThemeToggle";
 import { Button } from "./ui/button";
+import { useNavigate } from "react-router-dom";
 
-export default function Header() {
+export default function Header({
+  isAuthenticated,
+  setIsAuthenticated,
+}: {
+  isAuthenticated: boolean;
+  setIsAuthenticated: (isAuthenticated: boolean) => void;
+}) {
+  const navigate = useNavigate();
+
   return (
     <header className="flex justify-between items-center mb-8">
       <div>
@@ -14,7 +23,25 @@ export default function Header() {
       </div>
       <div className="flex items-center gap-2">
         <ThemeToggle />
-        <Button>Login</Button>
+        {!isAuthenticated && (
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => navigate("/login")}>
+              Log In
+            </Button>
+            <Button onClick={() => navigate("/register")}>Sign Up</Button>
+          </div>
+        )}
+        {isAuthenticated && (
+          <Button
+            variant="outline"
+            onClick={() => {
+              setIsAuthenticated(false);
+              navigate("/login");
+            }}
+          >
+            Log Out
+          </Button>
+        )}
       </div>
     </header>
   );

@@ -1,6 +1,7 @@
 import ThemeToggle from "./ThemeToggle";
 import { Button } from "./ui/button";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { LogOut } from "lucide-react";
 
 export default function Header({
   isAuthenticated,
@@ -10,20 +11,34 @@ export default function Header({
   setIsAuthenticated: (isAuthenticated: boolean) => void;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAuthPage = ["/login", "/register"].includes(location.pathname);
 
   return (
     <header className="flex justify-between items-center mb-8">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold text-black dark:text-white">
-          Hauska Design API
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Transform Your Designs with AI
-        </p>
+      <div className="flex items-center gap-2">
+        <img
+          src="/hauska-dark.svg"
+          alt="Hauska Design API"
+          className="w-14 h-14 dark:hidden"
+        />
+        <img
+          src="/hauska-white.svg"
+          alt="Hauska Design API"
+          className="w-14 h-14 hidden dark:block"
+        />
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-black dark:text-white">
+            Hauska Design API
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Transform Your Designs with AI
+          </p>
+        </div>
       </div>
       <div className="flex items-center gap-2">
         <ThemeToggle />
-        {!isAuthenticated && (
+        {!isAuthenticated && !isAuthPage && (
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => navigate("/login")}>
               Log In
@@ -39,6 +54,7 @@ export default function Header({
               navigate("/login");
             }}
           >
+            <LogOut className=" h-4 w-4 " />
             Log Out
           </Button>
         )}

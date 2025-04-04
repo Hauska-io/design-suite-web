@@ -127,6 +127,11 @@
   .delay-400 {
     animation-delay: 0.4s;
   }
+
+  /* Chat tail clip path */
+  .clip-chat-tail {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 0);
+  }
 }
 
 @keyframes glow {

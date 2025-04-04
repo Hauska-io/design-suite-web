@@ -10,6 +10,7 @@ import UploadCard from "./components/UploadCard";
 import ResultCard from "./components/ResultCard";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { ChatWidget } from "./components/ChatWidget";
 
 export default function App() {
   const [result, setResult] = useState(false);
@@ -70,6 +71,7 @@ export default function App() {
             </Routes>
           </div>
         </div>
+        {isAuthenticated && <ChatWidget />}
       </div>
     </Router>
   );

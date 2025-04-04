@@ -9,7 +9,6 @@ import {
   ChevronUpIcon,
   HelpCircle,
   X,
-  Dice6,
   Shuffle,
 } from "lucide-react";
 import { Input } from "./ui/input";
@@ -21,38 +20,32 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { Checkbox } from "./ui/checkbox";
 import { Switch } from "./ui/switch";
 
 export default function UploadCard({
   setIsLoading,
+  setResult,
 }: {
   setIsLoading: (isLoading: boolean) => void;
+  setResult: (result: any) => void;
 }) {
   const [image, setImage] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [useInteriorAI, setUseInteriorAI] = useState(false);
-  const [useExteriorAI, setUseExteriorAI] = useState(false);
+
   const [geometry, setGeometry] = useState([1]);
   const [creativity, setCreativity] = useState([0.3]);
   const [dynamic, setDynamic] = useState([5]);
   const [sharpen, setSharpen] = useState([0.5]);
   const [seed, setSeed] = useState("453463");
   const [requestId, setRequestId] = useState<string>("");
-  const [apiType, setApiType] = useState<"internal" | "external">("internal");
 
   // New state for the redesigned Advanced Mode
   const [designType, setDesignType] = useState<"interior" | "exterior" | null>(
     null
   );
-  const [processingType, setProcessingType] = useState<"standard" | "premium">(
-    "standard"
-  );
-  const [status, setStatus] = useState<
-    "idle" | "submitting" | "processing" | "success" | "error"
-  >("idle");
-  const [statusMessage, setStatusMessage] = useState<string>("");
+
+  const [advancedMode, setAdvancedMode] = useState(false);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -93,112 +86,17 @@ export default function UploadCard({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // If Advanced Mode is active (designType is selected), handle as Advanced Mode
-    if (designType) {
-      setStatus("submitting");
-      setStatusMessage("Submitting your design request...");
-      setIsLoading(true);
 
-      try {
-        const formData = new FormData();
-        formData.append("image", image || "");
-        formData.append("prompt", prompt);
-        formData.append("geometry", geometry[0].toString());
-        formData.append("creativity", creativity[0].toString());
-        formData.append("dynamic", dynamic[0].toString());
-        formData.append("sharpen", sharpen[0].toString());
-        formData.append("seed", seed);
-        formData.append("designType", designType);
-        formData.append(
-          "apiType",
-          processingType === "standard" ? "internal" : "external"
-        );
+    setIsLoading(true);
 
-        // Simulate API call (replace with actual implementation)
-        console.log("Submitting Advanced Mode request:", {
-          designType,
-          processingType,
-          formData,
-        });
+    await new Promise((resolve) => setTimeout(resolve, 5000));
 
-        // Simulate receiving a requestId (replace with actual API response)
-        const simulatedRequestId = "abc123";
-        setRequestId(simulatedRequestId);
-        setStatus("processing");
-        setStatusMessage(
-          "Your design request has been submitted! We're working on it."
-        );
-      } catch (error) {
-        setStatus("error");
-        setStatusMessage(
-          "Failed to submit your design request. Please try again."
-        );
-        setIsLoading(false);
-      }
-    } else {
-      // Simple Mode (unchanged)
-      console.log("Form submitted", {
-        image,
-        prompt,
-        geometry: geometry[0],
-        creativity: creativity[0],
-        dynamic: dynamic[0],
-        sharpen: sharpen[0],
-        seed,
-        useInteriorAI,
-        useExteriorAI,
-        apiType,
-      });
-    }
+    setIsLoading(false);
+    setResult(true);
   };
 
   const handleCheckStatus = async () => {
     console.log("Checking status for request:", requestId);
-    // Simulate status check (replace with actual implementation)
-    // For demo purposes, assume it eventually returns "success"
-    return { status: "success", imageUrl: "https://example.com/design.jpg" };
-  };
-
-  // Auto-polling for status updates in Advanced Mode
-  useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
-    if (requestId && status === "processing") {
-      interval = setInterval(async () => {
-        try {
-          const result = await handleCheckStatus();
-          if (result.status === "success") {
-            setStatus("success");
-            setStatusMessage("Your design is ready!");
-            setIsLoading(false);
-            clearInterval(interval!);
-            // Optionally redirect or display the result (result.imageUrl)
-          } else if (result.status === "error") {
-            setStatus("error");
-            setStatusMessage("Something went wrong. Please try again.");
-            setIsLoading(false);
-            clearInterval(interval!);
-          } else {
-            setStatusMessage("Still processing... Please wait.");
-          }
-        } catch (error) {
-          setStatus("error");
-          setStatusMessage("Failed to check status. Please try again.");
-          setIsLoading(false);
-          clearInterval(interval!);
-        }
-      }, 5000); // Poll every 5 seconds
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [requestId, status]);
-
-  // Handle copying the request ID
-  const handleCopyRequestId = () => {
-    if (requestId) {
-      navigator.clipboard.writeText(requestId);
-      setStatusMessage("Request ID copied to clipboard!");
-    }
   };
 
   return (
@@ -527,37 +425,28 @@ export default function UploadCard({
             </div>
             <Switch
               id="advancedMode"
-              checked={status !== "idle"}
+              checked={advancedMode}
               onCheckedChange={(checked) => {
-                if (!checked) {
-                  setStatus("idle");
-                  setRequestId("");
-                } else {
-                  setStatus("submitting");
-                }
+                setAdvancedMode(checked);
               }}
             />
           </div>
-
-          {status !== "idle" && (
-            <div className="space-y-4">
-              {/* Request ID and Status Check */}
-              <div className="relative">
-                <Input
-                  type="text"
-                  value={requestId}
-                  onChange={(e) => setRequestId(e.target.value)}
-                  placeholder="Enter request ID"
-                  className="w-full pr-[120px] "
-                />
-                <Button
-                  type="button"
-                  onClick={handleCheckStatus}
-                  className="absolute right-0 top-0 h-full rounded-l-none bg-blue-500 hover:bg-blue-600 text-white"
-                >
-                  Check Status
-                </Button>
-              </div>
+          {advancedMode && (
+            <div className="relative">
+              <Input
+                type="text"
+                value={requestId}
+                onChange={(e) => setRequestId(e.target.value)}
+                placeholder="Enter request ID"
+                className="w-full pr-[120px] "
+              />
+              <Button
+                type="button"
+                onClick={handleCheckStatus}
+                className="absolute right-0 top-0 h-full rounded-l-none bg-blue-500 hover:bg-blue-600 text-white"
+              >
+                Check Status
+              </Button>
             </div>
           )}
         </div>

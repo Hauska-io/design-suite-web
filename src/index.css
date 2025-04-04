@@ -29,6 +29,7 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.75rem;
+    --grid-color: rgba(203, 213, 225, 1);
   }
 
   .dark {
@@ -56,6 +57,7 @@
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
+    --grid-color: rgba(255, 255, 255, 0.1);
   }
 }
 
@@ -64,7 +66,7 @@
     linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
   background-size: 30px 30px;
   background-position: center center;
-  opacity: 0.5;
+  opacity: 0.2;
   z-index: -1;
 }
 
@@ -80,12 +82,109 @@
 @layer components {
   .geometric-bg {
     background-color: hsl(var(--background));
-    background-image: radial-gradient(
-      circle at 1px 1px,
-      hsl(var(--border)) 1px,
-      transparent 0
-    );
-    background-size: 40px 40px;
+    background-image: linear-gradient(var(--grid-color) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: 30px 30px;
+    background-position: center center;
     opacity: 0.3;
+  }
+}
+
+@layer utilities {
+  /* Slow spin for the dashed ring */
+  .animate-spin-slow {
+    animation: spin 3s linear infinite;
+  }
+
+  /* Pulsing glow effect for the background */
+  .animate-glow {
+    animation: glow 2s ease-in-out infinite;
+  }
+
+  /* Wiggle animation for the wand icon */
+  .animate-wand-wiggle {
+    animation: wand-wiggle 1.5s ease-in-out infinite;
+  }
+
+  /* Fade animation for the text */
+  .animate-text-fade {
+    animation: text-fade 1.5s ease-in-out infinite;
+  }
+
+  /* Bouncing dots with delay */
+  .animate-bounce-dot {
+    animation: bounce-dot 1s ease-in-out infinite;
+  }
+
+  .delay-0 {
+    animation-delay: 0s;
+  }
+
+  .delay-200 {
+    animation-delay: 0.2s;
+  }
+
+  .delay-400 {
+    animation-delay: 0.4s;
+  }
+}
+
+@keyframes glow {
+  0% {
+    transform: scale(1);
+    opacity: 0.2;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.2;
+  }
+}
+
+@keyframes wand-wiggle {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.2) rotate(10deg);
+  }
+  50% {
+    transform: scale(1) rotate(-10deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes text-fade {
+  0% {
+    opacity: 0.5;
+    transform: translateY(10px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0.5;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes bounce-dot {
+  0% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-5px);
+  }
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
   }
 }

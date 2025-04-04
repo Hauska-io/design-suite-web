@@ -11,7 +11,7 @@ import ResultCard from "./components/ResultCard";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ChatWidget } from "./components/ChatWidget";
-
+import ConstellationCanvas from "./components/ConstellationCanvas";
 export default function App() {
   const [result, setResult] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -20,7 +20,7 @@ export default function App() {
   return (
     <Router>
       <div className="relative min-h-screen">
-        <div className="geometric-bg fixed inset-0 pointer-events-none" />
+        <ConstellationCanvas />
         <div className="relative">
           <div className="container mx-auto px-4 py-8">
             <Header

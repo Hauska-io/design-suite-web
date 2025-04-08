@@ -60,7 +60,7 @@ export default function UploadCard({
   const [dynamic, setDynamic] = useState([config.api.defaultParams.dynamic]);
   const [sharpen, setSharpen] = useState([config.api.defaultParams.sharpen]);
   const [seed, setSeed] = useState<number>(config.api.defaultParams.seed);
-  const [requestId, setRequestId] = useState<string>();
+  const [, setRequestId] = useState<string>();
   const [designType, setDesignType] = useState<"interior" | "exterior">(
     "interior"
   );

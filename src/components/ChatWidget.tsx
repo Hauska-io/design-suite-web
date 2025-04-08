@@ -147,13 +147,17 @@ export function ChatWidget() {
       <button
         onClick={() => setIsOpen(true)}
         className={cn(
-          "fixed bottom-4 right-4 w-16 h-16",
+          "fixed bottom-4 right-4 w-12 h-12 sm:w-16 sm:h-16",
           "bg-blue-500 hover:bg-blue-600 transition-all duration-500",
           "flex items-center justify-center shadow-lg cursor-pointer",
-          "rounded-full hover:scale-110"
+          "rounded-full hover:scale-110 z-50"
         )}
       >
-        <img src="/hauska-white.svg" alt="Chat" className="w-9 h-9" />
+        <img
+          src="/hauska-white.svg"
+          alt="Chat"
+          className="w-7 h-7 sm:w-9 sm:h-9"
+        />
       </button>
     );
   }
@@ -162,13 +166,22 @@ export function ChatWidget() {
     <div
       className={cn(
         isFullscreen
-          ? "fixed inset-0 w-full h-full z-50 animate-expand-from-bottom-right"
-          : "fixed bottom-4 right-4 w-[420px] h-[600px] animate-in slide-in-from-bottom-8 duration-700",
-        "bg-background rounded-lg shadow-xl border flex flex-col"
+          ? "fixed inset-4 md:inset-8 w-auto h-auto"
+          : "fixed bottom-4 right-4 w-[91vw] sm:w-[400px] max-h-[85vh] min-h-[96%] md:min-h-[600px]",
+        "bg-white dark:bg-slate-900 rounded-lg shadow-xl",
+        "flex flex-col z-50",
+        "transition-all duration-500 ease-in-out transform",
+        isFullscreen ? "scale-100" : "scale-100",
+        "animate-in fade-in-0 slide-in-from-bottom-4 duration-500"
       )}
     >
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b">
+      <div
+        className={cn(
+          "flex items-center justify-between p-4 border-b",
+          isFullscreen && "md:px-6"
+        )}
+      >
         <div className="flex items-center gap-2">
           <img
             src="/hauska-dark.svg"
@@ -188,7 +201,7 @@ export function ChatWidget() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-2 hover:bg-accent rounded-sm transition-colors"
+            className="p-2 hover:bg-accent rounded-sm transition-colors hidden sm:block"
             title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
           >
             {isFullscreen ? (
@@ -210,8 +223,10 @@ export function ChatWidget() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className={cn("space-y-4", isFullscreen && "max-w-3xl mx-auto")}>
+      <div
+        className={cn("flex-1 overflow-y-auto p-4", isFullscreen && "md:px-6")}
+      >
+        <div className={cn("space-y-4", isFullscreen && "max-w-4xl mx-auto")}>
           {messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full text-center space-y-4 text-muted-foreground">
               <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center">
@@ -309,12 +324,9 @@ export function ChatWidget() {
       {/* Input area */}
       <form
         onSubmit={handleSubmit}
-        className={cn(
-          "border-t p-4",
-          isFullscreen && "max-w-4xl mx-auto w-full"
-        )}
+        className={cn("border-t p-4", isFullscreen && "md:px-6")}
       >
-        <div className="relative">
+        <div className={cn("relative", isFullscreen && "max-w-4xl mx-auto")}>
           <input
             type="text"
             value={inputValue}

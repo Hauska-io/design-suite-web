@@ -95,7 +95,7 @@ export default function ResultCard({
       <div className="p-6 space-y-4">
         <h2 className="text-xl font-semibold">Result</h2>
         <div
-          className={`min-h-[500px] flex flex-col rounded-lg ${
+          className={`min-h-fit sm:min-h-[500px] flex flex-col rounded-lg ${
             result ? "" : "border"
           } border-muted-foreground/15`}
         >
@@ -114,13 +114,13 @@ export default function ResultCard({
           )}
           {result && (
             <div className="w-full flex flex-col gap-3">
-              <div className="flex justify-between">
+              <div className="flex flex-col sm:flex-row justify-between gap-3">
                 <Tabs
                   value={activeTab}
                   onValueChange={setActiveTab}
-                  className="w-full"
+                  className="w-full md:w-fit"
                 >
-                  <TabsList>
+                  <TabsList className="w-full sm:w-auto grid grid-cols-3 sm:flex">
                     <TabsTrigger
                       value="before"
                       className="flex-1 data-[state=active]:bg-blue-500"
@@ -137,33 +137,33 @@ export default function ResultCard({
                       value="side-by-side"
                       className="flex-1 data-[state=active]:bg-blue-500"
                     >
-                      Side-by-Side Comparison
+                      Side-by-Side
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
 
-                <div className="flex gap-1">
+                <div className="flex gap-2 w-full sm:w-auto justify-end">
                   <Button
                     variant="outline"
-                    className="w-fit px-3 flex items-center gap-2 hover:bg-accent hover:text-accent-foreground transition-colors"
+                    className="flex-1 sm:flex-initial px-3 flex items-center gap-2 hover:bg-accent hover:text-accent-foreground transition-colors"
                     onClick={handleDownload}
                   >
                     <Download className="w-4 h-4" />
-                    Download
+                    <span className="hidden sm:inline">Download</span>
                   </Button>
 
                   <Button
                     variant="outline"
-                    className="w-fit px-3 flex items-center gap-2 hover:bg-accent hover:text-accent-foreground transition-colors"
+                    className="flex-1 sm:flex-initial px-3 flex items-center gap-2 hover:bg-accent hover:text-accent-foreground transition-colors"
                     onClick={handleCopyUrl}
                   >
                     <Link2 className="w-4 h-4" />
-                    Copy Link
+                    <span className="hidden sm:inline">Copy Link</span>
                   </Button>
                 </div>
               </div>
 
-              <div className="relative aspect-video min-h-[600px] flex-1">
+              <div className="relative aspect-video min-h-[300px] sm:min-h-[400px] md:min-h-[500px] lg:min-h-[600px] flex-1">
                 {activeTab === "before" && (
                   <img
                     src={result.inputImageUrl}

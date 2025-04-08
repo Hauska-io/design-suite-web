@@ -58,7 +58,7 @@ function AppContent() {
                 !isAuthenticated ? (
                   <Navigate to="/login" replace />
                 ) : (
-                  <div className="grid grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div className="col-span-1">
                       <UploadCard
                         isLoading={isLoading}
@@ -68,7 +68,7 @@ function AppContent() {
                         setProcessingTime={setProcessingTime}
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-1 lg:col-span-2">
                       <ResultCard
                         result={result}
                         isLoading={isLoading}

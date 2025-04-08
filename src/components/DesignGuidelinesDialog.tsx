@@ -64,7 +64,7 @@ export function DesignGuidelinesDialog({
           </p>
         )}
       </DialogTrigger>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="w-[90%] rounded-lg max-w-4xl ">
         <DialogHeader>
           <DialogTitle>{guideline.title}</DialogTitle>
         </DialogHeader>

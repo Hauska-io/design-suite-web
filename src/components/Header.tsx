@@ -20,14 +20,17 @@ export default function Header() {
         <img
           src="/hauska-dark.svg"
           alt="Hauska Design API"
-          className="w-14 h-14 dark:hidden"
+          className="w-10 h-10 sm:w-14 sm:h-14 dark:hidden"
         />
         <img
           src="/hauska-white.svg"
           alt="Hauska Design API"
-          className="w-14 h-14 hidden dark:block"
+          className="w-10 h-10 sm:w-14 sm:h-14 hidden dark:block"
         />
-        <div>
+        <h1 className="block sm:hidden text-2xl  font-bold text-black dark:text-white">
+          Hauska
+        </h1>
+        <div className="hidden sm:block">
           <h1 className="text-2xl md:text-3xl font-bold text-black dark:text-white">
             Hauska Design API
           </h1>

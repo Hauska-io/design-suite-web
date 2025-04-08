@@ -1,12 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { chatService, Message as ApiMessage } from "@/api/chat";
+import { chatService } from "@/api/chat";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { toast } from "sonner";
+import { Message as ApiMessage } from "@/api/types/chat.types";
 
 interface Message extends ApiMessage {
   timestamp: string;
+  status?: "sending" | "sent" | "error";
+  tempId?: string;
 }
 
 export function ChatWidget() {
@@ -15,11 +18,20 @@ export function ChatWidget() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [pendingMessages, setPendingMessages] = useState<Set<string>>(
+    new Set()
+  );
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
   useEffect(() => {
     if (isOpen && isAuthenticated) {
       loadMessages();
     }
+    scrollToBottom();
   }, [isOpen, isAuthenticated]);
 
   const loadMessages = async () => {
@@ -38,6 +50,7 @@ export function ChatWidget() {
               hour: "2-digit",
               minute: "2-digit",
             }),
+            status: "sent",
           }))
         );
       }
@@ -47,42 +60,84 @@ export function ChatWidget() {
     }
   };
 
+  const updateMessageStatus = useCallback(
+    (tempId: string, status: Message["status"]) => {
+      setMessages((prevMessages) =>
+        prevMessages.map((msg) =>
+          msg.tempId === tempId ? { ...msg, status } : msg
+        )
+      );
+    },
+    []
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const token = localStorage.getItem("token");
     if (!inputValue.trim() || !token) return;
 
+    const tempId = Date.now().toString();
+    const timestamp = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    // Add user message with pending status
     const userMessage: Message = {
-      id: Date.now().toString(),
+      id: tempId,
+      tempId,
       query_message: inputValue,
       role: "user",
       created_at: new Date().toISOString(),
-      user_id: "current", // This will be overwritten by the API response
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+      user_id: "current",
+      timestamp,
+      status: "sending",
     };
 
-    setMessages([...messages, userMessage]);
+    setMessages((prev) => [...prev, userMessage]);
+    setPendingMessages((prev) => new Set(prev).add(tempId));
     setInputValue("");
     setIsTyping(true);
 
     try {
       const response = await chatService.sendMessage(inputValue, token);
+      console.log("Response:", response);
+
+      // Update user message status to sent
+      updateMessageStatus(tempId, "sent");
+      setPendingMessages((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(tempId);
+        return newSet;
+      });
+
+      // Add AI response
       const aiMessage: Message = {
-        ...response,
-        timestamp: new Date(response.created_at).toLocaleTimeString([], {
+        id: Date.now().toString(), // Generate a unique ID
+        query_message: "", // No query message for AI response
+        response_message: response.data.response, // Use the response from the data object
+        role: "assistant",
+        created_at: new Date().toISOString(), // Current timestamp
+        user_id: "assistant",
+        timestamp: new Date().toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
         }),
+        status: "sent",
       };
+
       setIsTyping(false);
       setMessages((prev) => [...prev, aiMessage]);
     } catch (error) {
       console.error("Failed to send message:", error);
-      toast.error("Failed to send message");
+      updateMessageStatus(tempId, "error");
+      setPendingMessages((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(tempId);
+        return newSet;
+      });
       setIsTyping(false);
+      toast.error("Failed to send message");
     }
   };
 
@@ -136,73 +191,100 @@ export function ChatWidget() {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full text-center space-y-4 text-muted-foreground">
-            <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center">
-              <img
-                src="/hauska-dark.svg"
-                alt="Hauska"
-                className="w-10 h-10 dark:hidden"
-              />
-              <img
-                src="/hauska-white.svg"
-                alt="Hauska"
-                className="w-10 h-10 hidden dark:block"
-              />
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="space-y-4">
+          {messages.length === 0 && (
+            <div className="flex flex-col items-center justify-center h-full text-center space-y-4 text-muted-foreground">
+              <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center">
+                <img
+                  src="/hauska-dark.svg"
+                  alt="Hauska"
+                  className="w-10 h-10 dark:hidden"
+                />
+                <img
+                  src="/hauska-white.svg"
+                  alt="Hauska"
+                  className="w-10 h-10 hidden dark:block"
+                />
+              </div>
+              <div className="max-w-[320px]">
+                <p className="font-medium mb-1">
+                  Welcome to Hauska Design Assistant!
+                </p>
+                <p className="text-sm">
+                  Ask me anything about design transformations.
+                </p>
+              </div>
             </div>
-            <div className="max-w-[320px]">
-              <p className="font-medium mb-1">
-                Welcome to Hauska Design Assistant!
-              </p>
-              <p className="text-sm">
-                Ask me anything about design transformations.
-              </p>
-            </div>
-          </div>
-        )}
+          )}
 
-        {messages.map((message) => {
-          return (
-            <div key={message.id}>
-              <div className={cn("flex justify-end ")}>
-                <div
-                  className={cn(
-                    "max-w-[80%] rounded-2xl p-3 bg-blue-500 text-white rounded-br-sm"
+          {[...messages]
+            .sort(
+              (a, b) =>
+                new Date(a.created_at).getTime() -
+                new Date(b.created_at).getTime()
+            )
+            .map((message) => {
+              const isPending =
+                message.tempId && pendingMessages.has(message.tempId);
+              const isError = message.status === "error";
+
+              return (
+                <div key={message.id || message.tempId}>
+                  {message.query_message && (
+                    <div className={cn("flex justify-end")}>
+                      <div
+                        className={cn(
+                          "max-w-[80%] rounded-2xl p-3",
+                          isPending
+                            ? "bg-blue-500/70"
+                            : isError
+                            ? "bg-red-500"
+                            : "bg-blue-500",
+                          "text-white rounded-br-sm",
+                          isPending && "animate-pulse"
+                        )}
+                      >
+                        <p className="text-sm">{message.query_message}</p>
+                        <span className="text-xs opacity-70 mt-1 block">
+                          {message.timestamp}
+                          {isPending && " • Sending..."}
+                          {isError && " • Failed to send"}
+                        </span>
+                      </div>
+                    </div>
                   )}
-                >
-                  <p className="text-sm">{message.query_message}</p>
-                  <span className="text-xs opacity-70 mt-1 block">
-                    {message.timestamp}
-                  </span>
+                  {message.response_message && (
+                    <div className={cn("flex justify-start mt-2")}>
+                      <div
+                        className={cn(
+                          "max-w-[80%] rounded-2xl p-3 bg-slate-100 dark:bg-slate-800 rounded-bl-sm"
+                        )}
+                      >
+                        <p className="text-sm">{message.response_message}</p>
+                        <span className="text-xs opacity-70 mt-1 block">
+                          {message.timestamp}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-              <div className={cn("flex justify-start")}>
-                <div
-                  className={cn(
-                    "max-w-[80%] rounded-2xl p-3 bg-slate-100 dark:bg-slate-800 rounded-bl-sm"
-                  )}
-                >
-                  <p className="text-sm">{message.response_message}</p>
-                  <span className="text-xs opacity-70 mt-1 block">
-                    {message.timestamp}
-                  </span>
+              );
+            })}
+
+          {isTyping && (
+            <div className="flex justify-start">
+              <div className="max-w-[80%] rounded-2xl p-3 bg-slate-100 dark:bg-slate-800 rounded-bl-sm">
+                <div className="flex items-center gap-1">
+                  <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce" />
+                  <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce delay-200" />
+                  <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce delay-400" />
                 </div>
               </div>
             </div>
-          );
-        })}
-        {isTyping && (
-          <div className="flex justify-start">
-            <div className="max-w-[80%] rounded-2xl p-3 bg-slate-100 dark:bg-slate-800 rounded-bl-sm">
-              <div className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce" />
-                <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce delay-200" />
-                <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce delay-400" />
-              </div>
-            </div>
-          </div>
-        )}
+          )}
+          <div ref={messagesEndRef} />
+        </div>
       </div>
 
       {/* Input */}
@@ -225,7 +307,7 @@ export function ChatWidget() {
               "disabled:opacity-50 disabled:cursor-not-allowed",
               inputValue.trim() === "" && "opacity-50 cursor-not-allowed"
             )}
-            disabled={inputValue.trim() === ""}
+            disabled={inputValue.trim() === "" || pendingMessages.size > 0}
           >
             <svg
               className="w-4 h-4 transform rotate-90"

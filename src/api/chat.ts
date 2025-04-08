@@ -1,30 +1,16 @@
+import {
+  ListMessagesResponse,
+  Message,
+  SendMessageResponse,
+} from "./types/chat.types";
+
 const API_URL = import.meta.env.VITE_USER_API_BASE_URL || "";
 
-export interface Message {
-  id: string;
-  query_message?: string;
-  response_message?: string;
-  role: "user" | "assistant";
-  created_at: string;
-  user_id: string;
-}
-
-export interface SendMessageRequest {
-  message: string;
-}
-
-export interface SendMessageResponse {
-  data: Message;
-}
-
-export interface ListMessagesResponse {
-  data: {
-    chats: Message[];
-  };
-}
-
 export const chatService = {
-  sendMessage: async (message: string, token: string): Promise<Message> => {
+  sendMessage: async (
+    message: string,
+    token: string
+  ): Promise<SendMessageResponse> => {
     const response = await fetch(`${API_URL}/chats/send-message`, {
       method: "POST",
       headers: {
@@ -39,7 +25,7 @@ export const chatService = {
     }
 
     const data: SendMessageResponse = await response.json();
-    return data.data;
+    return data;
   },
 
   listMessages: async (token: string): Promise<ListMessagesResponse> => {

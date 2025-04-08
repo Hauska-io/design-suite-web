@@ -24,6 +24,7 @@ import { designService } from "@/api/services/designService";
 import { toast } from "sonner";
 import config from "@/config";
 import { ApiError } from "@/api/utils/apiError";
+import { DesignGuidelinesDialog } from "@/components/DesignGuidelinesDialog";
 
 interface UploadCardProps {
   isLoading: boolean;
@@ -318,9 +319,12 @@ export default function UploadCard({
           <div className="space-y-4">
             <div className="space-y-2">
               <div className="space-y-2">
-                <Label className="flex items-center gap-2 font-semibold text-md">
-                  Design Type
-                </Label>
+                <div className="flex items-center justify-between">
+                  <Label className="flex items-center gap-2 font-semibold text-md">
+                    Design Type
+                  </Label>
+                  <DesignGuidelinesDialog type={designType || "interior"} />
+                </div>
                 <Select
                   value={designType || ""}
                   onValueChange={(value) =>

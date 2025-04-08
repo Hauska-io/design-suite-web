@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { X } from "lucide-react";
+import { X, Minimize2, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { chatService } from "@/api/chat";
 import { useAuth } from "@/lib/contexts/AuthContext";
@@ -15,6 +15,7 @@ interface Message extends ApiMessage {
 export function ChatWidget() {
   const { isAuthenticated } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -160,9 +161,10 @@ export function ChatWidget() {
   return (
     <div
       className={cn(
-        "fixed bottom-4 right-4 w-[420px] h-[600px]",
-        "bg-background rounded-lg shadow-xl border flex flex-col",
-        "animate-in slide-in-from-bottom-8 duration-500"
+        isFullscreen
+          ? "fixed inset-0 w-full h-full z-50 animate-expand-from-bottom-right"
+          : "fixed bottom-4 right-4 w-[420px] h-[600px] animate-in slide-in-from-bottom-8 duration-700",
+        "bg-background rounded-lg shadow-xl border flex flex-col"
       )}
     >
       {/* Header */}
@@ -183,16 +185,33 @@ export function ChatWidget() {
             <p className="text-xs text-muted-foreground">Powered by ChatGPT</p>
           </div>
         </div>
-        <button
-          onClick={() => setIsOpen(false)}
-          className="p-2 hover:bg-accent rounded-sm transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsFullscreen(!isFullscreen)}
+            className="p-2 hover:bg-accent rounded-sm transition-colors"
+            title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-4 h-4" />
+            ) : (
+              <Maximize2 className="w-4 h-4" />
+            )}
+          </button>
+          <button
+            onClick={() => {
+              setIsFullscreen(false);
+              setIsOpen(false);
+            }}
+            className="p-1 hover:bg-accent rounded-sm transition-colors"
+            title="Minimize"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">
-        <div className="space-y-4">
+        <div className={cn("space-y-4", isFullscreen && "max-w-3xl mx-auto")}>
           {messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full text-center space-y-4 text-muted-foreground">
               <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center">
@@ -245,7 +264,7 @@ export function ChatWidget() {
                           isPending && "animate-pulse"
                         )}
                       >
-                        <p className="text-sm">{message.query_message}</p>
+                        <p>{message.query_message}</p>
                         <span className="text-xs opacity-70 mt-1 block">
                           {message.timestamp}
                           {isPending && " • Sending..."}
@@ -261,7 +280,7 @@ export function ChatWidget() {
                           "max-w-[80%] rounded-2xl p-3 bg-slate-100 dark:bg-slate-800 rounded-bl-sm"
                         )}
                       >
-                        <p className="text-sm">{message.response_message}</p>
+                        <p>{message.response_message}</p>
                         <span className="text-xs opacity-70 mt-1 block">
                           {message.timestamp}
                         </span>
@@ -283,34 +302,38 @@ export function ChatWidget() {
               </div>
             </div>
           )}
-          <div ref={messagesEndRef} />
         </div>
+        <div ref={messagesEndRef} />
       </div>
 
-      {/* Input */}
-      <form onSubmit={handleSubmit} className="p-4 border-t">
+      {/* Input area */}
+      <form
+        onSubmit={handleSubmit}
+        className={cn(
+          "border-t p-4",
+          isFullscreen && "max-w-4xl mx-auto w-full"
+        )}
+      >
         <div className="relative">
           <input
             type="text"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder="Type your message..."
-            className="w-full px-4 py-3 rounded-full border focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background"
+            className="w-full rounded-full pl-4 pr-12 py-2 bg-accent/50 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
             type="submit"
+            disabled={!inputValue.trim()}
             className={cn(
               "absolute right-2 top-1/2 -translate-y-1/2",
-              "w-8 h-8 rounded-full bg-blue-500 text-white",
-              "flex items-center justify-center",
+              "rounded-full p-1.5 bg-blue-500 text-white",
               "hover:bg-blue-600 transition-colors",
-              "disabled:opacity-50 disabled:cursor-not-allowed",
-              inputValue.trim() === "" && "opacity-50 cursor-not-allowed"
+              "disabled:opacity-50 disabled:cursor-not-allowed"
             )}
-            disabled={inputValue.trim() === "" || pendingMessages.size > 0}
           >
             <svg
-              className="w-4 h-4 transform rotate-90"
+              className="w-4 h-4 rotate-90"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"

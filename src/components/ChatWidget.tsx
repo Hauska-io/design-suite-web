@@ -1,52 +1,89 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { chatService, Message as ApiMessage } from "@/api/chat";
+import { useAuth } from "@/lib/contexts/AuthContext";
+import { toast } from "sonner";
 
-interface Message {
-  id: string;
-  text: string;
-  isUser: boolean;
+interface Message extends ApiMessage {
   timestamp: string;
 }
 
 export function ChatWidget() {
+  const { isAuthenticated } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inputValue.trim()) return;
+  useEffect(() => {
+    if (isOpen && isAuthenticated) {
+      loadMessages();
+    }
+  }, [isOpen, isAuthenticated]);
 
-    const newMessage: Message = {
+  const loadMessages = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      const response = await chatService.listMessages(token);
+      console.log("Messages response:", response);
+
+      if (response?.data?.chats) {
+        setMessages(
+          response.data.chats.map((msg) => ({
+            ...msg,
+            timestamp: new Date(msg.created_at).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          }))
+        );
+      }
+    } catch (error) {
+      console.error("Failed to load messages:", error);
+      toast.error("Failed to load messages");
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = localStorage.getItem("token");
+    if (!inputValue.trim() || !token) return;
+
+    const userMessage: Message = {
       id: Date.now().toString(),
-      text: inputValue,
-      isUser: true,
+      query_message: inputValue,
+      role: "user",
+      created_at: new Date().toISOString(),
+      user_id: "current", // This will be overwritten by the API response
       timestamp: new Date().toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
       }),
     };
 
-    setMessages([...messages, newMessage]);
+    setMessages([...messages, userMessage]);
     setInputValue("");
     setIsTyping(true);
 
-    // Simulate AI response with typing indicator
-    setTimeout(() => {
-      const aiResponse: Message = {
-        id: (Date.now() + 1).toString(),
-        text: "Got it! I'll enhance the image with vibrant neon lights, a darker nighttime atmosphere, and a futuristic cityscape feel. Do you want any specific colors to stand out?",
-        isUser: false,
-        timestamp: new Date().toLocaleTimeString([], {
+    try {
+      const response = await chatService.sendMessage(inputValue, token);
+      const aiMessage: Message = {
+        ...response,
+        timestamp: new Date(response.created_at).toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
         }),
       };
       setIsTyping(false);
-      setMessages((prev) => [...prev, aiResponse]);
-    }, 3000); // Increased delay to 3 seconds
+      setMessages((prev) => [...prev, aiMessage]);
+    } catch (error) {
+      console.error("Failed to send message:", error);
+      toast.error("Failed to send message");
+      setIsTyping(false);
+    }
   };
 
   if (!isOpen) {
@@ -119,35 +156,42 @@ export function ChatWidget() {
                 Welcome to Hauska Design Assistant!
               </p>
               <p className="text-sm">
-                Ask me anything about design transformations, or upload an image
-                to get started.
+                Ask me anything about design transformations.
               </p>
             </div>
           </div>
         )}
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={cn(
-              "flex",
-              message.isUser ? "justify-end" : "justify-start"
-            )}
-          >
-            <div
-              className={cn(
-                "max-w-[80%] rounded-2xl p-3",
-                message.isUser
-                  ? "bg-blue-500 text-white rounded-br-sm"
-                  : "bg-slate-100 dark:bg-slate-800 rounded-bl-sm"
-              )}
-            >
-              <p className="text-sm">{message.text}</p>
-              <span className="text-xs opacity-70 mt-1 block">
-                {message.timestamp}
-              </span>
+
+        {messages.map((message) => {
+          return (
+            <div key={message.id}>
+              <div className={cn("flex justify-end ")}>
+                <div
+                  className={cn(
+                    "max-w-[80%] rounded-2xl p-3 bg-blue-500 text-white rounded-br-sm"
+                  )}
+                >
+                  <p className="text-sm">{message.query_message}</p>
+                  <span className="text-xs opacity-70 mt-1 block">
+                    {message.timestamp}
+                  </span>
+                </div>
+              </div>
+              <div className={cn("flex justify-start")}>
+                <div
+                  className={cn(
+                    "max-w-[80%] rounded-2xl p-3 bg-slate-100 dark:bg-slate-800 rounded-bl-sm"
+                  )}
+                >
+                  <p className="text-sm">{message.response_message}</p>
+                  <span className="text-xs opacity-70 mt-1 block">
+                    {message.timestamp}
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
         {isTyping && (
           <div className="flex justify-start">
             <div className="max-w-[80%] rounded-2xl p-3 bg-slate-100 dark:bg-slate-800 rounded-bl-sm">

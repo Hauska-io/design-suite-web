@@ -2,26 +2,58 @@ import { Button } from "@/components/ui/button";
 import { Download, Link2, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
 
-// For now, we'll use static images from your public/images folder
-const beforeImage = "/images/before.webp";
-const afterImage = "/images/after.png";
+interface ResultCardProps {
+  result: {
+    inputImageUrl?: string;
+    resultImageUrl?: string;
+    status: "starting" | "processing" | "success";
+  } | null;
+  isLoading: boolean;
+  processingTime: number;
+}
 
 export default function ResultCard({
   result,
   isLoading,
-}: {
-  result: any;
-  isLoading: boolean;
-}) {
+  processingTime,
+}: ResultCardProps) {
   const [activeTab, setActiveTab] = useState("side-by-side");
   const [sliderPosition, setSliderPosition] = useState(50);
 
   const handleCopyUrl = async () => {
-    if (result?.imageUrl) {
-      await navigator.clipboard.writeText(result.imageUrl);
+    if (result?.resultImageUrl) {
+      try {
+        await navigator.clipboard.writeText(result.resultImageUrl);
+        toast.success("Image URL copied to clipboard");
+      } catch (error) {
+        toast.error("Failed to copy URL to clipboard");
+      }
     } else {
-      console.log("No image URL to copy");
+      toast.error("No image URL to copy");
+    }
+  };
+
+  const handleDownload = async () => {
+    if (result?.resultImageUrl) {
+      try {
+        const response = await fetch(result.resultImageUrl);
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "design-result.png";
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        toast.success("Image downloaded successfully");
+      } catch (error) {
+        toast.error("Failed to download image");
+      }
+    } else {
+      toast.error("No image to download");
     }
   };
 
@@ -45,7 +77,11 @@ export default function ResultCard({
 
             <div className="flex flex-col items-center gap-2">
               <p className="text-lg text-muted-foreground animate-pulse">
-                Processing your design...
+                {result?.status === "starting"
+                  ? "Starting design generation..."
+                  : result?.status === "processing"
+                  ? "Processing your design..."
+                  : "Starting design generation..."}
               </p>
             </div>
           </div>
@@ -107,15 +143,19 @@ export default function ResultCard({
                 </Tabs>
 
                 <div className="flex gap-1">
-                  <Button variant="outline" size="icon" className=" w-fit px-3">
-                    <Download className="w-4 h-4 bg-background transition-colors hover:bg-accent" />
+                  <Button
+                    variant="outline"
+                    className="w-fit px-3 flex items-center gap-2 hover:bg-accent hover:text-accent-foreground transition-colors"
+                    onClick={handleDownload}
+                  >
+                    <Download className="w-4 h-4" />
                     Download
                   </Button>
 
                   <Button
                     variant="outline"
-                    size="icon"
-                    className="w-fit px-3 bg-background transition-colors hover:bg-accent"
+                    className="w-fit px-3 flex items-center gap-2 hover:bg-accent hover:text-accent-foreground transition-colors"
+                    onClick={handleCopyUrl}
                   >
                     <Link2 className="w-4 h-4" />
                     Copy Link
@@ -126,14 +166,14 @@ export default function ResultCard({
               <div className="relative aspect-video min-h-[600px] flex-1">
                 {activeTab === "before" && (
                   <img
-                    src={beforeImage}
+                    src={result.inputImageUrl}
                     alt="Before"
                     className="w-full h-full object-cover rounded-lg"
                   />
                 )}
                 {activeTab === "after" && (
                   <img
-                    src={result.imageUrl || afterImage}
+                    src={result.resultImageUrl}
                     alt="After"
                     className="w-full h-full object-cover rounded-lg"
                   />
@@ -141,13 +181,13 @@ export default function ResultCard({
                 {activeTab === "side-by-side" && (
                   <div className="relative w-full h-full overflow-hidden rounded-lg">
                     <img
-                      src={beforeImage}
-                      alt="Before"
+                      src={result.resultImageUrl}
+                      alt="After"
                       className="absolute top-0 left-0 w-full h-full object-cover"
                     />
                     <img
-                      src={result.imageUrl || afterImage}
-                      alt="After"
+                      src={result.inputImageUrl}
+                      alt="Before"
                       className="absolute top-0 left-0 w-full h-full object-cover"
                       style={{
                         clipPath: `inset(0 ${100 - sliderPosition}% 0 0)`,
@@ -189,7 +229,7 @@ export default function ResultCard({
               <div className="flex justify-between mt-1">
                 <div>
                   <p className="text-sm text-muted-foreground/75">
-                    Processing Time: 5.3s
+                    Processing Time: {processingTime}s
                   </p>
                 </div>
               </div>

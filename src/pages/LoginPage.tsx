@@ -4,14 +4,44 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/lib/contexts/AuthContext";
+import { toast } from "sonner";
 
-export function LoginPage({
-  setIsAuthenticated,
-}: {
-  setIsAuthenticated: (isAuthenticated: boolean) => void;
-}) {
+export function LoginPage() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+  });
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      await login(formData.email, formData.password);
+      toast.success("Successfully logged in");
+    } catch (error: any) {
+      console.log(error);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to login. Please try again.";
+      toast.error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { id, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [id]: value,
+    }));
+  };
 
   return (
     <div className="flex-1 flex items-center justify-center min-h-[calc(100vh-12rem)] py-8">
@@ -25,13 +55,7 @@ export function LoginPage({
           </p>
         </div>
 
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setIsAuthenticated(true);
-          }}
-        >
+        <form className="space-y-4" onSubmit={handleSubmit}>
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -39,6 +63,9 @@ export function LoginPage({
               type="email"
               placeholder="Email"
               className="bg-background"
+              value={formData.email}
+              onChange={handleChange}
+              required
             />
           </div>
 
@@ -50,6 +77,9 @@ export function LoginPage({
                 type={showPassword ? "text" : "password"}
                 placeholder="Password"
                 className="bg-background"
+                value={formData.password}
+                onChange={handleChange}
+                required
               />
               <button
                 type="button"
@@ -61,8 +91,8 @@ export function LoginPage({
             </div>
           </div>
 
-          <Button type="submit" className="w-full">
-            Login
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? "Logging in..." : "Login"}
           </Button>
         </form>
 

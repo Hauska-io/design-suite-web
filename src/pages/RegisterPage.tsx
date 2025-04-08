@@ -4,15 +4,63 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/lib/contexts/AuthContext";
+import { toast } from "sonner";
 
-export function RegisterPage({
-  setIsAuthenticated,
-}: {
-  setIsAuthenticated: (isAuthenticated: boolean) => void;
-}) {
+export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { register } = useAuth();
+
+  const [formData, setFormData] = useState({
+    first_name: "",
+    last_name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { id, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [id]: value,
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (formData.password !== formData.confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const registerData = {
+        first_name: formData.first_name,
+        last_name: formData.last_name,
+        email: formData.email,
+        password: formData.password,
+      };
+
+      await register(registerData);
+      toast.success("Your account has been created successfully");
+    } catch (error: any) {
+      // Get the error message from the API response
+      const errorMessage =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        "Failed to register. Please try again.";
+      toast.error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="flex-1 flex items-center justify-center min-h-[calc(100vh-12rem)] py-8">
@@ -26,30 +74,30 @@ export function RegisterPage({
           </p>
         </div>
 
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setIsAuthenticated(true);
-          }}
-        >
+        <form className="space-y-4" onSubmit={handleSubmit}>
           <div className="space-y-2">
-            <Label htmlFor="firstName">First Name</Label>
+            <Label htmlFor="first_name">First Name</Label>
             <Input
-              id="firstName"
+              id="first_name"
               type="text"
               placeholder="First Name"
               className="bg-background"
+              value={formData.first_name}
+              onChange={handleChange}
+              required
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="lastName">Last Name</Label>
+            <Label htmlFor="last_name">Last Name</Label>
             <Input
-              id="lastName"
+              id="last_name"
               type="text"
               placeholder="Last Name"
               className="bg-background"
+              value={formData.last_name}
+              onChange={handleChange}
+              required
             />
           </div>
 
@@ -60,6 +108,9 @@ export function RegisterPage({
               type="email"
               placeholder="Email"
               className="bg-background"
+              value={formData.email}
+              onChange={handleChange}
+              required
             />
           </div>
 
@@ -71,6 +122,9 @@ export function RegisterPage({
                 type={showPassword ? "text" : "password"}
                 placeholder="Password"
                 className="bg-background"
+                value={formData.password}
+                onChange={handleChange}
+                required
               />
               <button
                 type="button"
@@ -90,6 +144,9 @@ export function RegisterPage({
                 type={showConfirmPassword ? "text" : "password"}
                 placeholder="Confirm Password"
                 className="bg-background"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                required
               />
               <button
                 type="button"
@@ -101,8 +158,8 @@ export function RegisterPage({
             </div>
           </div>
 
-          <Button type="submit" className="w-full">
-            Register
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? "Creating account..." : "Register"}
           </Button>
         </form>
 

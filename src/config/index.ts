@@ -5,6 +5,9 @@ interface Config {
     env: string;
   };
   api: {
+    user: {
+      baseUrl: string;
+    };
     internal: {
       baseUrl: string;
       key: string;
@@ -34,6 +37,9 @@ const config: Config = {
     env: import.meta.env.VITE_NODE_ENV || "development",
   },
   api: {
+    user: {
+      baseUrl: import.meta.env.VITE_USER_API_BASE_URL || "",
+    },
     internal: {
       baseUrl: import.meta.env.VITE_INTERNAL_API_BASE_URL || "",
       key:
@@ -69,6 +75,10 @@ function validateConfig(config: Config): void {
     console.warn(
       "Warning: No API keys provided. Set either VITE_INTERNAL_API_KEY or VITE_EXTERNAL_API_KEY"
     );
+  }
+
+  if (!config.api.user.baseUrl) {
+    console.warn("Warning: VITE_USER_API_BASE_URL is not set");
   }
 
   // Check if API base URLs are provided

@@ -2,17 +2,17 @@ import ThemeToggle from "./ThemeToggle";
 import { Button } from "./ui/button";
 import { useLocation, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
+import { useAuth } from "@/lib/contexts/AuthContext";
 
-export default function Header({
-  isAuthenticated,
-  setIsAuthenticated,
-}: {
-  isAuthenticated: boolean;
-  setIsAuthenticated: (isAuthenticated: boolean) => void;
-}) {
+export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isAuthenticated, logout } = useAuth();
   const isAuthPage = ["/login", "/register"].includes(location.pathname);
+
+  const handleLogout = async () => {
+    await logout();
+  };
 
   return (
     <header className="flex justify-between items-center mb-8">
@@ -50,10 +50,7 @@ export default function Header({
           <Button
             variant="outline"
             className="flex items-center gap-2 hover:bg-accent hover:text-accent-foreground transition-colors"
-            onClick={() => {
-              setIsAuthenticated(false);
-              navigate("/login");
-            }}
+            onClick={handleLogout}
           >
             <LogOut className="h-4 w-4" />
             Log Out

@@ -1,8 +1,4 @@
-import {
-  ListMessagesResponse,
-  Message,
-  SendMessageResponse,
-} from "./types/chat.types";
+import { ListMessagesResponse, SendMessageResponse } from "./types/chat.types";
 
 const API_URL = import.meta.env.VITE_USER_API_BASE_URL || "";
 

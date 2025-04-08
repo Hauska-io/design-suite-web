@@ -224,7 +224,9 @@ export default function UploadCard({
               default:
                 clearInterval(pollInterval);
                 setIsLoading(false);
-                toast.error(`Unknown status: ${statusResponse}`);
+                toast.error(
+                  `An error occurred while processing your request. Please try again.`
+                );
             }
           } catch (error) {
             clearInterval(pollInterval);
@@ -236,7 +238,7 @@ export default function UploadCard({
               console.error("Error checking status:", error);
             }
           }
-        }, 3000);
+        }, 5000);
       } else {
         setIsLoading(false);
         toast.error("Failed to submit design request");

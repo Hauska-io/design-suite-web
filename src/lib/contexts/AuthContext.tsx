@@ -66,10 +66,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const register = async (data: any) => {
     try {
-      const response = await authApi.register(data);
-      localStorage.setItem("token", response.data.token);
-      await loadUserProfile();
-      navigate("/");
+      await authApi.register(data);
+      navigate("/login");
     } catch (error) {
       throw error;
     }

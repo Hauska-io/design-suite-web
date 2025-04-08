@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import authApi, { UserProfile } from "../../api/auth";
+import authApi from "../../api/auth";
+import { UserProfile } from "../../api/types/auth.types";
 
 interface AuthContextType {
   isAuthenticated: boolean;

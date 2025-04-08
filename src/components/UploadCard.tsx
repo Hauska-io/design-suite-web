@@ -362,8 +362,8 @@ export default function UploadCard({
 
             {showAdvanced && (
               <div className="space-y-6 mt-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
+                <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="col-span-2 sm:col-span-1">
                     <div className="flex items-center mb-2.5">
                       <Label className="text-sm">Geometry</Label>
                       <Tooltip>
@@ -403,7 +403,7 @@ export default function UploadCard({
                     </div>
                   </div>
 
-                  <div>
+                  <div className="col-span-2 sm:col-span-1">
                     <div className="flex items-center mb-2.5">
                       <Label className="text-sm">Creativity</Label>
                       <Tooltip>
@@ -443,7 +443,7 @@ export default function UploadCard({
                     </div>
                   </div>
 
-                  <div>
+                  <div className="col-span-2 sm:col-span-1">
                     <div className="flex items-center mb-2.5">
                       <Label className="text-sm">Dynamic</Label>
                       <Tooltip>
@@ -483,7 +483,7 @@ export default function UploadCard({
                     </div>
                   </div>
 
-                  <div>
+                  <div className="col-span-2 sm:col-span-1">
                     <div className="flex items-center mb-2.5">
                       <Label className="text-sm">Sharpen</Label>
                       <Tooltip>
@@ -523,7 +523,7 @@ export default function UploadCard({
                     </div>
                   </div>
 
-                  <div className="w-full col-span-2">
+                  <div className="w-full col-span-2 ">
                     <div className="flex items-center mb-2">
                       <Label className="text-sm">Seed</Label>
                       <Tooltip>

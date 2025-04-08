@@ -95,18 +95,18 @@ export default function ResultCard({
       <div className="p-6 space-y-4">
         <h2 className="text-xl font-semibold">Result</h2>
         <div
-          className={`min-h-fit sm:min-h-[500px] flex flex-col rounded-lg ${
+          className={`min-h-fit  sm:min-h-[500px] flex flex-col rounded-lg ${
             result ? "" : "border"
           } border-muted-foreground/15`}
         >
           {!result && (
-            <div className="text-center flex flex-col items-center gap-4 flex-1 justify-center text-muted-foreground/75">
+            <div className="text-center flex flex-col items-center gap-4 flex-1  my-8 mx-4 justify-center text-muted-foreground/75">
               <Wand2 className="w-16 h-16 " />
               <div className="space-y-1">
-                <p className=" text-lg">
+                <p className="text-base sm:text-lg">
                   The result will appear here after processing.
                 </p>
-                <p className="text-sm ">
+                <p className="text-xs sm:text-sm ">
                   Upload an image and set a prompt to get started.
                 </p>
               </div>

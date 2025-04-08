@@ -167,7 +167,7 @@ export function ChatWidget() {
       className={cn(
         isFullscreen
           ? "fixed inset-4 md:inset-8 w-auto h-auto"
-          : "fixed bottom-4 right-4 w-[91vw] sm:w-[400px] max-h-[85vh] min-h-[96%] md:min-h-[600px]",
+          : "fixed bottom-4 right-4 w-[92vw] sm:w-[400px] max-h-[85vh] min-h-[96%] md:min-h-[600px]",
         "bg-white dark:bg-slate-900 rounded-lg shadow-xl",
         "flex flex-col z-50",
         "transition-all duration-500 ease-in-out transform",

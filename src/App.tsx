@@ -12,8 +12,15 @@ import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ChatWidget } from "./components/ChatWidget";
 import ConstellationCanvas from "./components/ConstellationCanvas";
+import { Toaster } from "sonner";
+
 export default function App() {
-  const [result, setResult] = useState(false);
+  const [result, setResult] = useState<{
+    inputImageUrl: string;
+    resultImageUrl: string;
+    status: "starting" | "processing" | "success";
+  } | null>(null);
+  const [processingTime, setProcessingTime] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
@@ -57,12 +64,19 @@ export default function App() {
                     <div className="grid grid-cols-3 gap-6">
                       <div className="col-span-1">
                         <UploadCard
+                          isLoading={isLoading}
                           setIsLoading={setIsLoading}
                           setResult={setResult}
+                          result={result}
+                          setProcessingTime={setProcessingTime}
                         />
                       </div>
                       <div className="col-span-2">
-                        <ResultCard result={result} isLoading={isLoading} />
+                        <ResultCard
+                          result={result}
+                          isLoading={isLoading}
+                          processingTime={processingTime}
+                        />
                       </div>
                     </div>
                   )
@@ -72,6 +86,7 @@ export default function App() {
           </div>
         </div>
         {isAuthenticated && <ChatWidget />}
+        <Toaster position="bottom-right" richColors />
       </div>
     </Router>
   );

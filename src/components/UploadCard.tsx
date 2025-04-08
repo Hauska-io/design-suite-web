@@ -20,37 +20,73 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { Switch } from "./ui/switch";
+import { designService } from "@/api/services/designService";
+import { toast } from "sonner";
+import config from "@/config";
+import { ApiError } from "@/api/utils/apiError";
+
+interface UploadCardProps {
+  isLoading: boolean;
+  setIsLoading: (isLoading: boolean) => void;
+  setResult: (result: {
+    inputImageUrl: string;
+    resultImageUrl: string;
+    status: "starting" | "processing" | "success";
+  }) => void;
+  result: {
+    inputImageUrl: string;
+    resultImageUrl: string;
+    status: "starting" | "processing" | "success";
+  } | null;
+  setProcessingTime: (processingTime: number) => void;
+}
 
 export default function UploadCard({
+  isLoading,
   setIsLoading,
   setResult,
-}: {
-  setIsLoading: (isLoading: boolean) => void;
-  setResult: (result: any) => void;
-}) {
-  const [image, setImage] = useState<string | null>(null);
+  setProcessingTime,
+}: UploadCardProps) {
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [prompt, setPrompt] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const [geometry, setGeometry] = useState([1]);
-  const [creativity, setCreativity] = useState([0.3]);
-  const [dynamic, setDynamic] = useState([5]);
-  const [sharpen, setSharpen] = useState([0.5]);
-  const [seed, setSeed] = useState("453463");
-  const [requestId, setRequestId] = useState<string>("");
-
-  // New state for the redesigned Advanced Mode
-  const [designType, setDesignType] = useState<"interior" | "exterior" | null>(
-    null
+  const [geometry, setGeometry] = useState([config.api.defaultParams.geometry]);
+  const [creativity, setCreativity] = useState([
+    config.api.defaultParams.creativity,
+  ]);
+  const [dynamic, setDynamic] = useState([config.api.defaultParams.dynamic]);
+  const [sharpen, setSharpen] = useState([config.api.defaultParams.sharpen]);
+  const [seed, setSeed] = useState<number>(config.api.defaultParams.seed);
+  const [requestId, setRequestId] = useState<string>();
+  const [designType, setDesignType] = useState<"interior" | "exterior">(
+    "interior"
   );
-
-  const [advancedMode, setAdvancedMode] = useState(false);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setImage(URL.createObjectURL(file));
+      if (file.size > config.upload.maxFileSize) {
+        toast.error(
+          `File size must be less than ${
+            config.upload.maxFileSize / (1024 * 1024)
+          }MB`
+        );
+        return;
+      }
+      if (!config.upload.allowedMimeTypes.includes(file.type)) {
+        toast.error(
+          `File type ${
+            file.type
+          } is not supported. Allowed types: ${config.upload.allowedMimeTypes.join(
+            ", "
+          )}`
+        );
+        return;
+      }
+      setImageFile(file);
+      setImageUrl(URL.createObjectURL(file));
     }
   };
 
@@ -58,7 +94,26 @@ export default function UploadCard({
     e.preventDefault();
     const file = e.dataTransfer.files[0];
     if (file && file.type.startsWith("image/")) {
-      setImage(URL.createObjectURL(file));
+      if (file.size > config.upload.maxFileSize) {
+        toast.error(
+          `File size must be less than ${
+            config.upload.maxFileSize / (1024 * 1024)
+          }MB`
+        );
+        return;
+      }
+      if (!config.upload.allowedMimeTypes.includes(file.type)) {
+        toast.error(
+          `File type ${
+            file.type
+          } is not supported. Allowed types: ${config.upload.allowedMimeTypes.join(
+            ", "
+          )}`
+        );
+        return;
+      }
+      setImageFile(file);
+      setImageUrl(URL.createObjectURL(file));
     }
   };
 
@@ -67,7 +122,8 @@ export default function UploadCard({
   };
 
   const handleResetImage = () => {
-    setImage(null);
+    setImageUrl(null);
+    setImageFile(null);
     const input = document.getElementById("imageInput") as HTMLInputElement;
     if (input) {
       input.value = "";
@@ -76,27 +132,128 @@ export default function UploadCard({
 
   const generateRandomSeed = () => {
     const randomSeed = Math.floor(100000 + Math.random() * 900000).toString();
-    setSeed(randomSeed);
+    setSeed(parseInt(randomSeed));
   };
 
   useEffect(() => {
     generateRandomSeed();
-    setDesignType("interior");
   }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setProcessingTime(0);
 
-    setIsLoading(true);
+    if (!imageFile) {
+      toast.error("Please upload an image");
+      return;
+    }
 
-    await new Promise((resolve) => setTimeout(resolve, 5000));
+    if (!prompt) {
+      toast.error("Please enter a design prompt");
+      return;
+    }
 
-    setIsLoading(false);
-    setResult(true);
+    try {
+      setIsLoading(true);
+      const startTime = Date.now();
+
+      const submitResponse = await designService.submitDesignRequest(
+        imageFile,
+        prompt,
+        {
+          geometry: geometry[0],
+          creativity: creativity[0],
+          dynamic: dynamic[0],
+          sharpen: sharpen[0],
+          seed,
+          designType,
+        }
+      );
+
+      console.log("Submit response:", submitResponse);
+
+      if (submitResponse && submitResponse.data.status === "success") {
+        setRequestId(submitResponse.data.id);
+
+        // Start polling for status
+        const pollInterval = setInterval(async () => {
+          try {
+            const statusResponse = await designService.checkDesignStatus(
+              submitResponse.data.id
+            );
+
+            console.log("Status response:", statusResponse);
+            setProcessingTime(Math.floor((Date.now() - startTime) / 1000));
+
+            console.log("Status response:", statusResponse);
+
+            switch (statusResponse.status) {
+              case "success": {
+                clearInterval(pollInterval);
+                setResult({
+                  inputImageUrl: imageUrl || "",
+                  resultImageUrl: statusResponse.message[0],
+                  status: "success",
+                });
+                setIsLoading(false);
+                toast.success(
+                  `Successfully generated design in ${Math.floor(
+                    (Date.now() - startTime) / 1000
+                  )} seconds`
+                );
+                break;
+              }
+
+              case "processing":
+                setResult({
+                  inputImageUrl: imageUrl || "",
+                  resultImageUrl: "",
+                  status: "processing",
+                });
+                break;
+
+              case "starting":
+                setResult({
+                  inputImageUrl: imageUrl || "",
+                  resultImageUrl: "",
+                  status: "starting",
+                });
+                break;
+
+              default:
+                clearInterval(pollInterval);
+                setIsLoading(false);
+                toast.error(`Unknown status: ${statusResponse}`);
+            }
+          } catch (error) {
+            clearInterval(pollInterval);
+            setIsLoading(false);
+            if (error instanceof ApiError) {
+              toast.error(error.message);
+            } else {
+              toast.error("Failed to check design status");
+              console.error("Error checking status:", error);
+            }
+          }
+        }, 3000);
+      } else {
+        setIsLoading(false);
+        toast.error("Failed to submit design request");
+      }
+    } catch (error) {
+      setIsLoading(false);
+      if (error instanceof ApiError) {
+        toast.error(error.message);
+      } else {
+        toast.error("Failed to process design request");
+        console.error("Error submitting request:", error);
+      }
+    }
   };
 
-  const handleCheckStatus = async () => {
-    console.log("Checking status for request:", requestId);
+  const handleSeedChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseInt(e.target.value);
+    setSeed(isNaN(value) ? config.api.defaultParams.seed : value);
   };
 
   return (
@@ -116,7 +273,7 @@ export default function UploadCard({
               accept="image/*"
               onChange={handleImageUpload}
             />
-            {!image && (
+            {!imageUrl && (
               <label
                 htmlFor="imageInput"
                 className="flex flex-col items-center gap-2 py-12 cursor-pointer"
@@ -127,7 +284,7 @@ export default function UploadCard({
                 </p>
               </label>
             )}
-            {image && (
+            {imageUrl && (
               <div className="relative">
                 <button
                   onClick={handleResetImage}
@@ -136,7 +293,7 @@ export default function UploadCard({
                   <X className="w-4 h-4" />
                 </button>
                 <img
-                  src={image}
+                  src={imageUrl}
                   alt="Preview"
                   className="w-full object-fit rounded-lg"
                 />
@@ -167,7 +324,7 @@ export default function UploadCard({
                 <Select
                   value={designType || ""}
                   onValueChange={(value) =>
-                    setDesignType(value as "interior" | "exterior" | null)
+                    setDesignType(value as "interior" | "exterior")
                   }
                 >
                   <SelectTrigger className="w-full">
@@ -378,8 +535,8 @@ export default function UploadCard({
                     <div className="relative">
                       <Input
                         type="text"
-                        value={seed}
-                        onChange={(e) => setSeed(e.target.value)}
+                        value={seed.toString()}
+                        onChange={handleSeedChange}
                         className="w-full pr-10"
                         placeholder="453463"
                       />
@@ -397,59 +554,10 @@ export default function UploadCard({
             )}
           </div>
 
-          <Button type="submit" className="w-full">
-            Process Design
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? "Please wait..." : "Process Design"}
           </Button>
         </form>
-
-        {/* Simple Advanced Mode Section */}
-        <div className="space-y-4 pt-5 border-t border-foreground/5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Label
-                htmlFor="advancedMode"
-                className="font-semibold cursor-pointer"
-              >
-                Advanced Mode
-              </Label>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div>
-                    <HelpCircle className="w-4 h-4 text-slate-500" />
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  Seperate API Calls (Process in background)
-                </TooltipContent>
-              </Tooltip>
-            </div>
-            <Switch
-              id="advancedMode"
-              checked={advancedMode}
-              onCheckedChange={(checked) => {
-                setAdvancedMode(checked);
-              }}
-            />
-          </div>
-          {advancedMode && (
-            <div className="relative">
-              <Input
-                type="text"
-                value={requestId}
-                onChange={(e) => setRequestId(e.target.value)}
-                placeholder="Enter request ID"
-                className="w-full pr-[120px] "
-              />
-              <Button
-                type="button"
-                onClick={handleCheckStatus}
-                className="absolute right-0 top-0 h-full rounded-l-none bg-blue-500 hover:bg-blue-600 text-white"
-              >
-                Check Status
-              </Button>
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );

@@ -49,12 +49,13 @@ export default function Header({
         {isAuthenticated && (
           <Button
             variant="outline"
+            className="flex items-center gap-2 hover:bg-accent hover:text-accent-foreground transition-colors"
             onClick={() => {
               setIsAuthenticated(false);
               navigate("/login");
             }}
           >
-            <LogOut className=" h-4 w-4 " />
+            <LogOut className="h-4 w-4" />
             Log Out
           </Button>
         )}

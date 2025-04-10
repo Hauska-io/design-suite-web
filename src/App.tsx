@@ -83,7 +83,7 @@ function AppContent() {
         </div>
       </div>
       {isAuthenticated && <ChatWidget />}
-      <Toaster position="top-right" richColors />
+      <Toaster position="top-right" richColors duration={3000} />
     </div>
   );
 }

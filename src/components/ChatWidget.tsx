@@ -5,6 +5,8 @@ import { chatService } from "@/api/chat";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { toast } from "sonner";
 import { Message as ApiMessage } from "@/api/types/chat.types";
+import { Input } from "./ui/input";
+import { MarkdownMessage } from "./MarkdownMessage";
 
 interface Message extends ApiMessage {
   timestamp: string;
@@ -147,7 +149,7 @@ export function ChatWidget() {
       <button
         onClick={() => setIsOpen(true)}
         className={cn(
-          "fixed bottom-4 right-4 w-12 h-12 sm:w-16 sm:h-16",
+          "fixed bottom-4 right-4 w-14 h-14 sm:w-16 sm:h-16",
           "bg-blue-500 hover:bg-blue-600 transition-all duration-500",
           "flex items-center justify-center shadow-lg cursor-pointer",
           "rounded-full hover:scale-110 z-50"
@@ -167,8 +169,8 @@ export function ChatWidget() {
       className={cn(
         isFullscreen
           ? "fixed inset-4 md:inset-8 w-auto h-auto"
-          : "fixed bottom-4 right-4 w-[92vw] sm:w-[400px] max-h-[85vh] min-h-[96%] md:min-h-[600px]",
-        "bg-white dark:bg-slate-900 rounded-lg shadow-xl",
+          : "fixed bottom-4 right-4 w-[92vw] sm:w-[450px] max-h-[85vh] min-h-[96%] md:min-h-[600px]",
+        "bg-white dark:bg-card border rounded-lg shadow-xl",
         "flex flex-col z-50",
         "transition-all duration-500 ease-in-out transform",
         isFullscreen ? "scale-100" : "scale-100",
@@ -195,13 +197,15 @@ export function ChatWidget() {
           />
           <div>
             <h3 className="font-semibold">Hauska Design Assistant</h3>
-            <p className="text-xs text-muted-foreground">Powered by ChatGPT</p>
+            <p className="text-xs text-muted-foreground">
+              Powered by Perplexity
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-2 hover:bg-accent rounded-sm transition-colors hidden sm:block"
+            className="p-2 hover:bg-muted-foreground/5 rounded-sm transition-colors hidden sm:block"
             title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
           >
             {isFullscreen ? (
@@ -215,7 +219,7 @@ export function ChatWidget() {
               setIsFullscreen(false);
               setIsOpen(false);
             }}
-            className="p-1 hover:bg-accent rounded-sm transition-colors"
+            className="p-1 hover:bg-muted-foreground/5 rounded-sm transition-colors"
             title="Minimize"
           >
             <X className="w-5 h-5" />
@@ -269,7 +273,7 @@ export function ChatWidget() {
                     <div className={cn("flex justify-end")}>
                       <div
                         className={cn(
-                          "max-w-[80%] rounded-2xl p-3",
+                          " rounded-2xl p-3",
                           isPending
                             ? "bg-blue-500/70"
                             : isError
@@ -292,10 +296,10 @@ export function ChatWidget() {
                     <div className={cn("flex justify-start mt-2")}>
                       <div
                         className={cn(
-                          "max-w-[80%] rounded-2xl p-3 bg-slate-100 dark:bg-slate-800 rounded-bl-sm"
+                          "w-full rounded-2xl p-3 bg-slate-100 dark:bg-slate-600 rounded-bl-sm"
                         )}
                       >
-                        <p>{message.response_message}</p>
+                        <MarkdownMessage content={message.response_message} />
                         <span className="text-xs opacity-70 mt-1 block">
                           {message.timestamp}
                         </span>
@@ -327,12 +331,12 @@ export function ChatWidget() {
         className={cn("border-t p-4", isFullscreen && "md:px-6")}
       >
         <div className={cn("relative", isFullscreen && "max-w-4xl mx-auto")}>
-          <input
+          <Input
             type="text"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder="Type your message..."
-            className="w-full rounded-full pl-4 pr-12 py-2 bg-accent/50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-full pl-4 pr-12 py-2 bg-background border focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
             type="submit"

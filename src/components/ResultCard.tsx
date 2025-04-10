@@ -66,7 +66,7 @@ export default function ResultCard({
       <div className="rounded-xl border bg-slate-50 dark:bg-card text-card-foreground backdrop-blur-sm shadow-sm h-fit">
         <div className="p-6 space-y-6">
           <h2 className="text-xl font-semibold">Result</h2>
-          <div className="min-h-[500px] flex flex-col items-center gap-4 flex-1 justify-center rounded-lg border border-muted-foreground/15 relative overflow-hidden">
+          <div className="min-h-[500px] flex flex-col items-center gap-4 flex-1 justify-center rounded-lg border  relative overflow-hidden">
             <div className="relative w-28 h-28">
               <div className="absolute inset-0 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
               <div className="absolute inset-2 border-2 border-dashed border-primary/30 rounded-full animate-spin-slow" />
@@ -97,7 +97,7 @@ export default function ResultCard({
         <div
           className={`min-h-fit  sm:min-h-[500px] flex flex-col rounded-lg ${
             result ? "" : "border"
-          } border-muted-foreground/15`}
+          }`}
         >
           {!result && (
             <div className="text-center flex flex-col items-center gap-4 flex-1  my-8 mx-4 justify-center text-muted-foreground/75">
@@ -145,7 +145,7 @@ export default function ResultCard({
                 <div className="flex gap-2 w-full sm:w-auto justify-end">
                   <Button
                     variant="outline"
-                    className="flex-1 sm:flex-initial px-3 flex items-center gap-2 hover:bg-accent hover:text-accent-foreground transition-colors"
+                    className="flex-1 sm:flex-initial px-3 flex items-center gap-2 hover:bg-muted-foreground/5 hover:text-accent-foreground transition-colors"
                     onClick={handleDownload}
                   >
                     <Download className="w-4 h-4" />
@@ -154,7 +154,7 @@ export default function ResultCard({
 
                   <Button
                     variant="outline"
-                    className="flex-1 sm:flex-initial px-3 flex items-center gap-2 hover:bg-accent hover:text-accent-foreground transition-colors"
+                    className="flex-1 sm:flex-initial px-3 flex items-center gap-2 hover:bg-muted-foreground/5 transition-colors"
                     onClick={handleCopyUrl}
                   >
                     <Link2 className="w-4 h-4" />

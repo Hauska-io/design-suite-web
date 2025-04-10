@@ -24,7 +24,6 @@ import { designService } from "@/api/services/designService";
 import { toast } from "sonner";
 import config from "@/config";
 import { ApiError } from "@/api/utils/apiError";
-import { DesignGuidelinesDialog } from "@/components/DesignGuidelinesDialog";
 
 interface UploadCardProps {
   isLoading: boolean;
@@ -309,6 +308,7 @@ export default function UploadCard({
               Design Prompt
             </Label>
             <Textarea
+              disabled={isLoading}
               id="promptInput"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
@@ -325,9 +325,9 @@ export default function UploadCard({
                   <Label className="flex items-center gap-2 font-semibold text-md">
                     Design Type
                   </Label>
-                  <DesignGuidelinesDialog type={designType || "interior"} />
                 </div>
                 <Select
+                  disabled={isLoading}
                   value={designType || ""}
                   onValueChange={(value) =>
                     setDesignType(value as "interior" | "exterior")
@@ -379,6 +379,7 @@ export default function UploadCard({
                       </Tooltip>
                     </div>
                     <Slider
+                      disabled={isLoading}
                       value={geometry}
                       onValueChange={setGeometry}
                       min={0}
@@ -419,6 +420,7 @@ export default function UploadCard({
                       </Tooltip>
                     </div>
                     <Slider
+                      disabled={isLoading}
                       value={creativity}
                       onValueChange={setCreativity}
                       min={0}
@@ -459,6 +461,7 @@ export default function UploadCard({
                       </Tooltip>
                     </div>
                     <Slider
+                      disabled={isLoading}
                       value={dynamic}
                       onValueChange={setDynamic}
                       min={0}
@@ -499,6 +502,7 @@ export default function UploadCard({
                       </Tooltip>
                     </div>
                     <Slider
+                      disabled={isLoading}
                       value={sharpen}
                       onValueChange={setSharpen}
                       min={0}
@@ -545,6 +549,7 @@ export default function UploadCard({
                         onChange={handleSeedChange}
                         className="w-full pr-10"
                         placeholder="453463"
+                        disabled={isLoading}
                       />
                       <button
                         onClick={generateRandomSeed}
@@ -560,7 +565,11 @@ export default function UploadCard({
             )}
           </div>
 
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button
+            type="submit"
+            className="w-full font-semibold"
+            disabled={isLoading}
+          >
             {isLoading ? "Please wait..." : "Process Design"}
           </Button>
         </form>

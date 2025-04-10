@@ -20,7 +20,7 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
-      className="relative inline-flex h-9 w-9 items-center justify-center rounded-sm border bg-background transition-colors hover:bg-accent"
+      className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border bg-background transition-colors hover:bg-muted-foreground/5"
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
     >
       <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />

@@ -53,9 +53,7 @@ export function RegisterPage() {
     } catch (error: any) {
       // Get the error message from the API response
       const errorMessage =
-        error.response?.data?.error ||
-        error.response?.data?.message ||
-        "Failed to register. Please try again.";
+        error.message || "Failed to register. Please try again.";
       toast.error(errorMessage);
     } finally {
       setLoading(false);

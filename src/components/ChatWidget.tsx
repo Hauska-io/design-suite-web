@@ -232,7 +232,7 @@ export function ChatWidget() {
       >
         <div className={cn("space-y-4", isFullscreen && "max-w-4xl mx-auto")}>
           {messages.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-full text-center space-y-4 text-muted-foreground">
+            <div className="flex flex-1 mt-32 flex-col items-center justify-center  text-center space-y-4 text-muted-foreground">
               <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center">
                 <img
                   src="/hauska-dark.svg"

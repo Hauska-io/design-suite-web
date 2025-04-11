@@ -1,21 +1,31 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Eye, EyeOff, Wand2, Layers, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { toast } from "sonner";
 
 export function LoginPage() {
-  const navigate = useNavigate();
-  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { id, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [id]: value,
+    }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -35,75 +45,127 @@ export function LoginPage() {
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { id, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [id]: value,
-    }));
-  };
-
   return (
-    <div className="flex-1 flex items-center justify-center min-h-[calc(100vh-12rem)] py-8">
-      <div className="w-full max-w-md mx-auto space-y-5 border rounded-lg p-6 bg-slate-50 dark:bg-card">
-        <div className="text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Welcome Back
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Please login to your account
-          </p>
-        </div>
+    <div className="min-h-[80vh] flex items-center justify-center">
+      <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8 p-4">
+        {/* Left side - Login Form */}
+        <div className="w-full max-w-md mx-auto">
+          <div className="space-y-6 bg-card p-6 rounded-lg border shadow-sm">
+            <div className="text-center">
+              <h1 className="text-2xl font-semibold tracking-tight">
+                Welcome Back
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Please login to your account
+              </p>
+            </div>
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="Email"
-              className="bg-background"
-              value={formData.email}
-              onChange={handleChange}
-              required
-            />
-          </div>
+            <form className="space-y-4" onSubmit={handleSubmit}>
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="Email"
+                  className="bg-background"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Password"
-                className="bg-background"
-                value={formData.password}
-                onChange={handleChange}
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Password"
+                    className="bg-background"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
+                </div>
+              </div>
+
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? "Logging in..." : "Login"}
+              </Button>
+            </form>
+
+            <div className="text-center text-sm">
+              <span className="text-muted-foreground">
+                Don't have an account?{" "}
+              </span>
+              <a
+                onClick={() => navigate("/register")}
+                className="text-primary hover:underline cursor-pointer"
               >
-                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-              </button>
+                Sign Up
+              </a>
             </div>
           </div>
+        </div>
 
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Logging in..." : "Login"}
-          </Button>
-        </form>
+        {/* Right side - Value Proposition */}
+        <div className="flex flex-col justify-center space-y-8">
+          <div className="space-y-4">
+            <h1 className="text-4xl font-bold tracking-tight">
+              Hauska Design API
+            </h1>
+            <p className="text-lg text-muted-foreground">
+              Your AI-powered platform for architectural design transformation
+            </p>
+          </div>
 
-        <div className="text-center text-sm">
-          <span className="text-muted-foreground">Don't have an account? </span>
-          <a
-            onClick={() => navigate("/register")}
-            className="text-primary hover:underline cursor-pointer"
-          >
-            Sign Up
-          </a>
+          <div className="space-y-6">
+            <div className="flex items-start space-x-4">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Wand2 className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold">Intelligent Design Processing</h3>
+                <p className="text-muted-foreground">
+                  Transform blueprints and sketches into stunning visualizations
+                  with our advanced AI
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start space-x-4">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Layers className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold">Interior & Exterior Expertise</h3>
+                <p className="text-muted-foreground">
+                  Specialized in both interior and exterior architectural
+                  transformations
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start space-x-4">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Sparkles className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold">Customizable Results</h3>
+                <p className="text-muted-foreground">
+                  Fine-tune your designs with adjustable parameters for
+                  geometry, creativity, and dynamics
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

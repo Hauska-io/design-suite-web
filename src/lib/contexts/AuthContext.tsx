@@ -44,7 +44,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setLoading(false);
     }
   };
-  // AuthContext.tsx
+
   const login = async (email: string, password: string) => {
     try {
       const response = await authApi.login({ email, password });
@@ -54,12 +54,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         throw new Error(response.message || "Login failed");
       }
 
-      // Only proceed with token handling if login was successful
       localStorage.setItem("token", response.data.token);
       await loadUserProfile();
       navigate("/");
     } catch (error) {
-      throw error; // Re-throw the error to be caught by LoginPage.tsx
+      throw error;
     }
   };
 

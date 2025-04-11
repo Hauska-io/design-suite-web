@@ -63,8 +63,62 @@ export function RegisterPage() {
   return (
     <div className="min-h-[80vh] flex items-center justify-center">
       <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8 p-4">
-        {/* Left side - Registration Form */}
-        <div className="w-full max-w-md mx-auto">
+        {/* Left side - Features */}
+        <div className="flex flex-col justify-center space-y-8 order-2 md:order-1">
+          <div className="space-y-4 text-center sm:text-left">
+            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">
+              Transform Your Architectural Designs with AI
+            </h1>
+            <p className="text-base sm:text-lg text-muted-foreground">
+              Join Hauska.io and unlock the power of AI-driven design
+              transformation
+            </p>
+          </div>
+
+          <div className="space-y-6">
+            <div className="flex items-start space-x-4">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Wand2 className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold">Intelligent Design Processing</h3>
+                <p className="text-muted-foreground">
+                  Transform blueprints and sketches into stunning visualizations
+                  with our advanced AI
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start space-x-4">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Layers className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold">Interior & Exterior Expertise</h3>
+                <p className="text-muted-foreground">
+                  Specialized in both interior and exterior architectural
+                  transformations
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start space-x-4">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Sparkles className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold">Customizable Results</h3>
+                <p className="text-muted-foreground">
+                  Fine-tune your designs with adjustable parameters for
+                  geometry, creativity, and dynamics
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right side - Registration Form */}
+        <div className="w-full max-w-md mx-auto order-1 md:order-2">
           <div className="space-y-6 bg-card p-6 rounded-lg border shadow-sm">
             <div className="text-center">
               <h1 className="text-2xl font-semibold tracking-tight">
@@ -179,60 +233,6 @@ export function RegisterPage() {
               >
                 Login here
               </a>
-            </div>
-          </div>
-        </div>
-
-        {/* Right side - Value Proposition */}
-        <div className="flex flex-col justify-center space-y-8">
-          <div className="space-y-4">
-            <h1 className="text-4xl font-bold tracking-tight">
-              Transform Your Architectural Designs with AI
-            </h1>
-            <p className="text-lg text-muted-foreground">
-              Join Hauska.io and unlock the power of AI-driven design
-              transformation
-            </p>
-          </div>
-
-          <div className="space-y-6">
-            <div className="flex items-start space-x-4">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <Wand2 className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <h3 className="font-semibold">Intelligent Design Processing</h3>
-                <p className="text-muted-foreground">
-                  Transform blueprints and sketches into stunning visualizations
-                  with our advanced AI
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start space-x-4">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <Layers className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <h3 className="font-semibold">Interior & Exterior Expertise</h3>
-                <p className="text-muted-foreground">
-                  Specialized in both interior and exterior architectural
-                  transformations
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start space-x-4">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <Sparkles className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <h3 className="font-semibold">Customizable Results</h3>
-                <p className="text-muted-foreground">
-                  Fine-tune your designs with adjustable parameters for
-                  geometry, creativity, and dynamics
-                </p>
-              </div>
             </div>
           </div>
         </div>

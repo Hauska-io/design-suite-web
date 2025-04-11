@@ -170,8 +170,6 @@ export default function UploadCard({
         }
       );
 
-      console.log("Submit response:", submitResponse);
-
       if (submitResponse && submitResponse.data.status === "success") {
         setRequestId(submitResponse.data.id);
 
@@ -182,10 +180,7 @@ export default function UploadCard({
               submitResponse.data.id
             );
 
-            console.log("Status response:", statusResponse);
             setProcessingTime(Math.floor((Date.now() - startTime) / 1000));
-
-            console.log("Status response:", statusResponse);
 
             switch (statusResponse.status) {
               case "success": {

@@ -43,7 +43,6 @@ export function ChatWidget() {
       if (!token) return;
 
       const response = await chatService.listMessages(token);
-      console.log("Messages response:", response);
 
       if (response?.data?.chats) {
         setMessages(
@@ -104,7 +103,6 @@ export function ChatWidget() {
 
     try {
       const response = await chatService.sendMessage(inputValue, token);
-      console.log("Response:", response);
 
       // Update user message status to sent
       updateMessageStatus(tempId, "sent");

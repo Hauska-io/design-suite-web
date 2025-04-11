@@ -24,7 +24,6 @@ export function LoginPage() {
       await login(formData.email, formData.password);
       toast.success("Successfully logged in");
     } catch (error: any) {
-      console.log(error);
       const errorMessage =
         error.response?.data?.message ||
         error.message ||

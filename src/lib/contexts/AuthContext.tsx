@@ -48,7 +48,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const login = async (email: string, password: string) => {
     try {
       const response = await authApi.login({ email, password });
-      console.log(response);
 
       if (response.status === "error") {
         throw new Error(response.message || "Login failed");
@@ -65,10 +64,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const register = async (data: any) => {
     try {
       const response = await authApi.register(data);
-      console.log(response);
 
       if (response.status === "error") {
-        console.log("Registration failed");
         throw new Error(response.message || "Registration failed");
       }
 

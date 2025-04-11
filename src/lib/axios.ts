@@ -27,14 +27,6 @@ const instance = axios.create({
 // Add request interceptor
 instance.interceptors.request.use(
   (config) => {
-    // Log the request for debugging
-    console.log("Making request:", {
-      url: config.url,
-      method: config.method,
-      headers: config.headers,
-      data: config.data instanceof FormData ? "FormData" : config.data,
-    });
-
     // Don't set Content-Type for FormData - axios will set it automatically with boundary
     if (!(config.data instanceof FormData)) {
       config.headers["Content-Type"] = "application/json";

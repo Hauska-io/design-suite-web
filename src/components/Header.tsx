@@ -40,7 +40,7 @@ export default function Header() {
           </p>
         </div> */}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 header-buttons">
         <ThemeToggle />
 
         {!isAuthenticated && !isAuthPage && (

@@ -259,7 +259,7 @@ export default function UploadCard({
         <h2 className="text-xl font-semibold">Upload Image & Set Prompt</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div
-            className="rounded-lg border border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors bg-background"
+            className="rounded-lg border border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors bg-background upload-image"
             onDrop={handleDrop}
             onDragOver={handleDragOver}
           >
@@ -298,7 +298,7 @@ export default function UploadCard({
             )}
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 design-prompt">
             <Label htmlFor="promptInput" className="font-semibold">
               Design Prompt
             </Label>
@@ -313,7 +313,7 @@ export default function UploadCard({
             />
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-4 design-type">
             <div className="space-y-2">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -340,7 +340,7 @@ export default function UploadCard({
             </div>
           </div>
 
-          <div className="py-2">
+          <div className="py-2 custom-settings">
             <div
               onClick={() => setShowAdvanced(!showAdvanced)}
               className="flex items-center gap-2 cursor-pointer"
@@ -562,7 +562,7 @@ export default function UploadCard({
 
           <Button
             type="submit"
-            className="w-full font-semibold"
+            className="w-full font-semibold design-button"
             disabled={isLoading}
           >
             {isLoading ? "Please wait..." : "Process Design"}

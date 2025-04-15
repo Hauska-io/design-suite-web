@@ -4,7 +4,7 @@ import {
   Route,
   Navigate,
 } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Header from "./components/Header";
 import UploadCard from "./components/UploadCard";
 import ResultCard from "./components/ResultCard";
@@ -14,6 +14,7 @@ import { ChatWidget } from "./components/ChatWidget";
 import ConstellationCanvas from "./components/ConstellationCanvas";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "./lib/contexts/AuthContext";
+import Joyride, { CallBackProps } from "react-joyride";
 
 function AppContent() {
   const { isAuthenticated, loading } = useAuth();
@@ -88,10 +89,106 @@ function AppContent() {
   );
 }
 
+const steps: any = [
+  {
+    target: "body", // full-page overlay, centered
+    content:
+      "Welcome to Hauska! This brief tour will guide you through the key features of your workspace.",
+    placement: "center", // optional, but reinforces center alignment
+    disableBeacon: true, // ensures the step opens automatically
+  },
+  {
+    target: ".header-buttons",
+    content:
+      "Use the header controls to personalize your experience. Toggle between light and dark mode, access the user guide for additional support, or securely log out of your account.",
+  },
+  {
+    target: ".upload-image",
+    content:
+      "Begin by uploading an image of the space. You may drag and drop a file into this field or click to select one from your device.",
+  },
+  {
+    target: ".design-prompt",
+    content:
+      "Provide a brief description of your design vision. This prompt will guide the AI in generating tailored results based on your input.",
+  },
+  {
+    target: ".design-type",
+    content:
+      "Select the appropriate design category. Choose 'Interior Design' for indoor spaces or 'Exterior Design' for outdoor environments.",
+  },
+  {
+    target: ".custom-settings",
+    content:
+      "Adjust the available parameters to customize your design output. These settings allow you to fine-tune elements such as sharpness and AI creativity.",
+  },
+  {
+    target: ".design-button",
+    content:
+      "Once all inputs are set, click here to initiate the AI design process and generate your transformed concept.",
+  },
+  {
+    target: ".result-card",
+    content:
+      "Here you can view the AI-generated design based on your inputs. Review the outcome, compare with the original, and download or refine as needed.",
+  },
+  {
+    target: "#chat-widget",
+    content:
+      "Need assistance with your designs? Our AI assistant, powered by Perplexity, is available below to help.",
+    styles: {
+      spotlight: {
+        borderRadius: "50%",
+      },
+    },
+  },
+];
+
 export default function App() {
+  const [runTour, setRunTour] = useState(false);
+
+  useEffect(() => {
+    const hasSeenTour = localStorage.getItem("hasSeenJoyride");
+    if (!hasSeenTour) {
+      const delay = setTimeout(() => {
+        setRunTour(true);
+      }, 2000);
+
+      return () => clearTimeout(delay); // Cleanup the timeout on unmount
+    }
+  }, []);
+
+  const handleTourCallback = (data: CallBackProps) => {
+    const { status } = data;
+
+    // When tour is finished or skipped
+    if (status === "finished" || status === "skipped") {
+      localStorage.setItem("hasSeenJoyride", "true");
+      setRunTour(false); // stop the tour
+    }
+  };
+
   return (
     <Router>
       <AuthProvider>
+        <Joyride
+          steps={steps}
+          run={runTour}
+          continuous={true}
+          showSkipButton={true}
+          showProgress={true}
+          styles={{
+            options: {
+              primaryColor: "#3B82F6",
+              width: 900,
+              zIndex: 1000,
+            },
+          }}
+          callback={handleTourCallback}
+          locale={{
+            last: "Done",
+          }}
+        />
         <AppContent />
       </AuthProvider>
     </Router>

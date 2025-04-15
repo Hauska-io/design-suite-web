@@ -145,6 +145,7 @@ export function ChatWidget() {
   if (!isOpen) {
     return (
       <button
+        id="chat-widget"
         onClick={() => setIsOpen(true)}
         className={cn(
           "fixed bottom-4 right-4 w-14 h-14 sm:w-16 sm:h-16",

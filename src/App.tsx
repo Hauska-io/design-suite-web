@@ -124,7 +124,7 @@ function AppContent() {
           styles={{
             options: {
               primaryColor: "#3B82F6",
-              width: 700,
+              width: 600,
               zIndex: 1000,
             },
           }}

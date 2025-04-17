@@ -91,7 +91,7 @@ export default function ResultCard({
   }
 
   return (
-    <div className="rounded-xl border bg-slate-50 dark:bg-card text-card-foreground backdrop-blur-sm shadow-sm h-fit">
+    <div className="rounded-xl border bg-slate-50 dark:bg-card text-card-foreground backdrop-blur-sm shadow-sm h-fit result-card">
       <div className="p-6 space-y-4">
         <h2 className="text-xl font-semibold">Result</h2>
         <div

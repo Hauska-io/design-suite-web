@@ -4,6 +4,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { DesignGuidelinesDialog } from "./DesignGuidelinesDialog";
+// import {
+//   DropdownMenu,
+//   DropdownMenuContent,
+//   DropdownMenuItem,
+//   DropdownMenuTrigger,
+//   DropdownMenuSeparator,
+// } from "./ui/dropdown-menu";
 
 export default function Header() {
   const navigate = useNavigate();
@@ -14,6 +21,10 @@ export default function Header() {
   const handleLogout = async () => {
     await logout();
   };
+
+  // const handleNavigateToProfile = () => {
+  //   navigate("/profile");
+  // };
 
   return (
     <header className="flex justify-between items-center mb-8">
@@ -51,6 +62,7 @@ export default function Header() {
             <Button onClick={() => navigate("/register")}>Sign Up</Button>
           </div>
         )}
+
         {isAuthenticated && (
           <>
             <DesignGuidelinesDialog />
@@ -62,6 +74,29 @@ export default function Header() {
               <LogOut className="h-4 w-4" />
               Log Out
             </Button>
+            {/* <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="flex items-center gap-2">
+                  <User className="h-4 w-4" />
+                  {user?.first_name || "Profile"}
+                  <ChevronDown className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleNavigateToProfile}>
+                  <User className="h-4 w-4 mr-2" />
+                  My Account
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  className="text-red-500 focus:text-red-500"
+                >
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Log Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu> */}
           </>
         )}
       </div>

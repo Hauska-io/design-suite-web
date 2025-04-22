@@ -6,10 +6,12 @@ import {
 } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Header from "./components/Header";
+import Footer from "./components/Footer";
 import UploadCard from "./components/UploadCard";
 import ResultCard from "./components/ResultCard";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { ChatWidget } from "./components/ChatWidget";
 import ConstellationCanvas from "./components/ConstellationCanvas";
 import { Toaster } from "sonner";
@@ -133,9 +135,9 @@ function AppContent() {
         />
       )}
 
-      <div className="relative min-h-screen">
+      <div className="relative min-h-screen flex flex-col">
         <ConstellationCanvas />
-        <div className="relative">
+        <div className="relative flex-grow">
           <div className="container mx-auto px-4 py-8">
             <Header />
             <Routes>
@@ -152,6 +154,16 @@ function AppContent() {
                     <Navigate to="/" replace />
                   ) : (
                     <RegisterPage />
+                  )
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  !isAuthenticated ? (
+                    <Navigate to="/login" replace />
+                  ) : (
+                    <ProfilePage />
                   )
                 }
               />
@@ -186,6 +198,9 @@ function AppContent() {
           </div>
         </div>
         {isAuthenticated && <ChatWidget />}
+        <div>
+          <Footer />
+        </div>
         <Toaster position="top-right" richColors duration={3000} />
       </div>
     </>

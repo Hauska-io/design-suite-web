@@ -5,6 +5,10 @@ export interface RegisterData {
   suffix?: string | null;
   email: string;
   password: string;
+  company_name?: string;
+  phone_number?: string;
+  industry_association?: string;
+  is_student?: boolean;
 }
 
 export interface LoginData {
@@ -26,4 +30,8 @@ export interface UserProfile {
   last_name: string;
   suffix?: string | null;
   email: string;
+  company_name?: string;
+  phone_number?: string;
+  industry_association?: string;
+  is_student?: boolean;
 }

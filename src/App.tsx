@@ -44,7 +44,7 @@ function AppContent() {
     {
       target: ".header-buttons",
       content:
-        "Use the header controls to personalize your experience. Toggle between light and dark mode, access the user guide for additional support, or securely log out of your account.",
+        "Use the header controls to personalize your experience: toggle between light and dark mode, replay this tour, access the user guide, or securely log out of your account.",
     },
     {
       target: ".upload-image",
@@ -139,7 +139,7 @@ function AppContent() {
         <ConstellationCanvas />
         <div className="relative flex-grow">
           <div className="container mx-auto px-4 py-8">
-            <Header />
+            <Header setRunTour={setRunTour} />
             <Routes>
               <Route
                 path="/login"

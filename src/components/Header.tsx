@@ -1,7 +1,7 @@
 import ThemeToggle from "./ThemeToggle";
 import { Button } from "./ui/button";
 import { useLocation, useNavigate } from "react-router-dom";
-import { LogOut } from "lucide-react";
+import { LogOut, Info } from "lucide-react";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { DesignGuidelinesDialog } from "./DesignGuidelinesDialog";
 // import {
@@ -12,7 +12,11 @@ import { DesignGuidelinesDialog } from "./DesignGuidelinesDialog";
 //   DropdownMenuSeparator,
 // } from "./ui/dropdown-menu";
 
-export default function Header() {
+export default function Header({
+  setRunTour,
+}: {
+  setRunTour: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, logout } = useAuth();
@@ -20,6 +24,10 @@ export default function Header() {
 
   const handleLogout = async () => {
     await logout();
+  };
+
+  const startTour = () => {
+    setRunTour(true);
   };
 
   // const handleNavigateToProfile = () => {
@@ -65,6 +73,13 @@ export default function Header() {
 
         {isAuthenticated && (
           <>
+            <Button
+              variant="outline"
+              className="flex items-center gap-2 border hover:bg-muted-foreground/5 transition-colors"
+              onClick={startTour}
+            >
+              <Info />
+            </Button>
             <DesignGuidelinesDialog />
             <Button
               variant="outline"

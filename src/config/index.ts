@@ -64,7 +64,7 @@ const config: Config = {
   },
   upload: {
     maxFileSize: parseInt(import.meta.env.VITE_MAX_FILE_SIZE || "10485760", 10),
-    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+    allowedMimeTypes: ["image/jpeg", "image/png", "image/gif"],
   },
 };
 

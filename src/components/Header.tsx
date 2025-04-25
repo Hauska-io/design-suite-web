@@ -109,10 +109,8 @@ export default function Header({
                   <Info />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent className="w-[275px]">
-                <p className="text-sm">
-                  Revisit the tour to refresh key features.
-                </p>
+              <TooltipContent className="w-[164px]">
+                <p className="text-sm">Play Onboarding Tour</p>
               </TooltipContent>
             </Tooltip>
             <DesignGuidelinesDialog />

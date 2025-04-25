@@ -19,7 +19,7 @@ import { AuthProvider, useAuth } from "./lib/contexts/AuthContext";
 import Joyride, { CallBackProps } from "react-joyride";
 import { useLocation } from "react-router-dom";
 
-function AppContent() {
+function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
   const isPublicRoute =
@@ -126,6 +126,8 @@ function AppContent() {
           styles={{
             options: {
               primaryColor: "#3B82F6",
+              backgroundColor: isDarkMode ? "#1F2937" : "#FFFFFF",
+              textColor: isDarkMode ? "#FFFFFF" : "#000000",
               width: 600,
               zIndex: 1000,
             },
@@ -208,10 +210,39 @@ function AppContent() {
 }
 
 export default function App() {
+  const [isDarkMode, setIsDarkMode] = useState(false); // Define state for dark mode
+
+  useEffect(() => {
+    // Check the current theme preference and set the initial state
+    const prefersDark = window.matchMedia(
+      "(prefers-color-scheme: dark)"
+    ).matches;
+    const isDark =
+      document.documentElement.classList.contains("dark") || prefersDark;
+    setIsDarkMode(isDark);
+    document.documentElement.classList.toggle("dark", isDark);
+  }, []);
+
+  // Listen for theme changes dynamically
+  useEffect(() => {
+    const handleThemeChange = () => {
+      const isDark = document.documentElement.classList.contains("dark");
+      setIsDarkMode(isDark);
+    };
+
+    const observer = new MutationObserver(handleThemeChange);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <Router>
       <AuthProvider>
-        <AppContent />
+        <AppContent isDarkMode={isDarkMode} />
       </AuthProvider>
     </Router>
   );

@@ -1,9 +1,11 @@
+import { useEffect, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 import { Button } from "./ui/button";
 import { useLocation, useNavigate } from "react-router-dom";
 import { LogOut, Info } from "lucide-react";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { DesignGuidelinesDialog } from "./DesignGuidelinesDialog";
+import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
 // import {
 //   DropdownMenu,
 //   DropdownMenuContent,
@@ -29,6 +31,13 @@ export default function Header({
   const startTour = () => {
     setRunTour(true);
   };
+
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  useEffect(() => {
+    const currentTheme = document.documentElement.classList.contains("dark");
+    setIsDarkMode(currentTheme);
+  }, []);
 
   // const handleNavigateToProfile = () => {
   //   navigate("/profile");
@@ -60,7 +69,24 @@ export default function Header({
         </div> */}
       </div>
       <div className="flex items-center gap-2 header-buttons">
-        <ThemeToggle />
+        {/* Tooltip for Theme Toggle */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div>
+              <ThemeToggle
+                isDarkMode={isDarkMode}
+                setIsDarkMode={setIsDarkMode}
+              />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent className="w-[145px]">
+            <p className="text-sm">
+              {document.documentElement.classList.contains("dark")
+                ? "Toggle Light Mode"
+                : "Toggle Dark Mode"}
+            </p>
+          </TooltipContent>
+        </Tooltip>
 
         {!isAuthenticated && !isAuthPage && (
           <div className="flex gap-2">
@@ -73,13 +99,22 @@ export default function Header({
 
         {isAuthenticated && (
           <>
-            <Button
-              variant="outline"
-              className="flex items-center gap-2 border hover:bg-muted-foreground/5 transition-colors"
-              onClick={startTour}
-            >
-              <Info />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="flex items-center gap-2 border hover:bg-muted-foreground/5 transition-colors w-10"
+                  onClick={startTour}
+                >
+                  <Info />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className="w-[275px]">
+                <p className="text-sm">
+                  Revisit the tour to refresh key features.
+                </p>
+              </TooltipContent>
+            </Tooltip>
             <DesignGuidelinesDialog />
             <Button
               variant="outline"

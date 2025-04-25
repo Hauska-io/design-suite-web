@@ -259,7 +259,7 @@ export default function UploadCard({
         <h2 className="text-xl font-semibold">Upload Image & Set Prompt</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div
-            className="rounded-lg border border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors bg-background upload-image"
+            className="rounded-lg border border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors bg-background duration-0 upload-image"
             onDrop={handleDrop}
             onDragOver={handleDragOver}
           >

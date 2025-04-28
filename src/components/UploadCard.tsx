@@ -306,11 +306,19 @@ export default function UploadCard({
               disabled={isLoading}
               id="promptInput"
               value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
+              onChange={(e) => setPrompt(e.target.value.substring(0, 500))}
               className="resize-none bg-background"
               placeholder="Transform an existing architectural blueprint into a modern, AI-enhanced design with sleek geometric lines and a vibrant neon finish..."
               rows={4}
+              maxLength={500}
             />
+            <p
+              className={`text-xs text-muted-foreground text-right ${
+                prompt.length > 490 ? "text-red-500" : ""
+              }`}
+            >
+              {prompt.length}/500 characters
+            </p>
           </div>
 
           <div className="space-y-4 design-type">

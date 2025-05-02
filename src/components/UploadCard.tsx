@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { designService } from "@/api/services/designService";
+import designService from "@/api/design";
 import { toast } from "sonner";
 import config from "@/config";
 import { ApiError } from "@/api/utils/apiError";
@@ -170,14 +170,14 @@ export default function UploadCard({
         }
       );
 
-      if (submitResponse && submitResponse.data.status === "success") {
-        setRequestId(submitResponse.data.id);
+      if (submitResponse && submitResponse.status === "success") {
+        setRequestId(submitResponse.id);
 
         // Start polling for status
         const pollInterval = setInterval(async () => {
           try {
             const statusResponse = await designService.checkDesignStatus(
-              submitResponse.data.id
+              submitResponse.id
             );
 
             setProcessingTime(Math.floor((Date.now() - startTime) / 1000));
@@ -325,7 +325,7 @@ export default function UploadCard({
             <div className="space-y-2">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label className="flex items-center gap-2 font-semibold text-md">
+                  <Label className="flex items-center gap-2 font-semibold text-md -mt-4">
                     Design Type
                   </Label>
                 </div>

@@ -24,6 +24,7 @@ import designService from "@/api/design";
 import { toast } from "sonner";
 import config from "@/config";
 import { ApiError } from "@/api/utils/apiError";
+import { trackDesign } from "@/lib/analytics";
 
 interface UploadCardProps {
   isLoading: boolean;
@@ -87,6 +88,7 @@ export default function UploadCard({
       }
       setImageFile(file);
       setImageUrl(URL.createObjectURL(file));
+      trackDesign.requestStarted(designType);
     }
   };
 
@@ -135,6 +137,11 @@ export default function UploadCard({
     setSeed(parseInt(randomSeed));
   };
 
+  const handleRandomSeed = () => {
+    generateRandomSeed();
+    trackDesign.optionsChanged("randomSeed");
+  };
+
   useEffect(() => {
     generateRandomSeed();
   }, []);
@@ -156,6 +163,8 @@ export default function UploadCard({
     try {
       setIsLoading(true);
       const startTime = Date.now();
+
+      trackDesign.requestSubmitted(designType);
 
       const submitResponse = await designService.submitDesignRequest(
         imageFile,
@@ -248,9 +257,36 @@ export default function UploadCard({
     }
   };
 
+  // Define wrapper functions for tracking option changes
+  const handleGeometryChange = (value: number[]) => {
+    setGeometry(value);
+    trackDesign.optionsChanged("geometry");
+  };
+
+  const handleCreativityChange = (value: number[]) => {
+    setCreativity(value);
+    trackDesign.optionsChanged("creativity");
+  };
+
+  const handleDynamicChange = (value: number[]) => {
+    setDynamic(value);
+    trackDesign.optionsChanged("dynamic");
+  };
+
+  const handleSharpenChange = (value: number[]) => {
+    setSharpen(value);
+    trackDesign.optionsChanged("sharpen");
+  };
+
   const handleSeedChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseInt(e.target.value);
     setSeed(isNaN(value) ? config.api.defaultParams.seed : value);
+    trackDesign.optionsChanged("seed");
+  };
+
+  const handleDesignTypeChange = (value: string) => {
+    setDesignType(value as "interior" | "exterior");
+    trackDesign.optionsChanged("designType");
   };
 
   return (
@@ -333,7 +369,7 @@ export default function UploadCard({
                   disabled={isLoading}
                   value={designType || ""}
                   onValueChange={(value) =>
-                    setDesignType(value as "interior" | "exterior")
+                    handleDesignTypeChange(value as "interior" | "exterior")
                   }
                 >
                   <SelectTrigger className="w-full">
@@ -384,7 +420,7 @@ export default function UploadCard({
                     <Slider
                       disabled={isLoading}
                       value={geometry}
-                      onValueChange={setGeometry}
+                      onValueChange={handleGeometryChange}
                       min={0}
                       max={1}
                       step={0.1}
@@ -425,7 +461,7 @@ export default function UploadCard({
                     <Slider
                       disabled={isLoading}
                       value={creativity}
-                      onValueChange={setCreativity}
+                      onValueChange={handleCreativityChange}
                       min={0}
                       max={1}
                       step={0.1}
@@ -466,7 +502,7 @@ export default function UploadCard({
                     <Slider
                       disabled={isLoading}
                       value={dynamic}
-                      onValueChange={setDynamic}
+                      onValueChange={handleDynamicChange}
                       min={0}
                       max={10}
                       step={1}
@@ -507,7 +543,7 @@ export default function UploadCard({
                     <Slider
                       disabled={isLoading}
                       value={sharpen}
-                      onValueChange={setSharpen}
+                      onValueChange={handleSharpenChange}
                       min={0}
                       max={1}
                       step={0.1}
@@ -555,7 +591,7 @@ export default function UploadCard({
                         disabled={isLoading}
                       />
                       <button
-                        onClick={generateRandomSeed}
+                        onClick={handleRandomSeed}
                         className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded transition-colors"
                         type="button"
                       >

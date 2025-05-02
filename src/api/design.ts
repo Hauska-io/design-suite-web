@@ -4,10 +4,10 @@ import {
   DesignStatusResponse,
   DesignSubmitResponse,
 } from "./types/design.types";
-import logger from "./utils/logger";
 import "./utils/axios-extensions";
 import config from "@/config";
 import { ApiError } from "./utils/apiError";
+import { trackDesign } from "../lib/analytics";
 
 // Define the API routes
 const DESIGN_ROUTES = {
@@ -33,7 +33,7 @@ const designApi = axios.create({
 // Add request interceptor for FormData
 designApi.interceptors.request.use(
   (config) => {
-    // Add metadata for logging
+    // Add metadata for timing
     config.metadata = { startTime: new Date().getTime() };
 
     // Don't set Content-Type for FormData - axios will set it automatically with boundary
@@ -41,72 +41,19 @@ designApi.interceptors.request.use(
       config.headers["Content-Type"] = "application/json";
     }
 
-    // Log the request
-    logger.info({
-      method: config.method?.toUpperCase(),
-      url: config.url,
-      message: `Design API Request: ${config.method?.toUpperCase()} ${
-        config.url
-      }`,
-      data:
-        config.data instanceof FormData
-          ? "FormData (contains files, not logged)"
-          : config.data,
-    });
-
     return config;
   },
   (error) => {
-    logger.error({
-      message: "Design request error",
-      error,
-    });
     return Promise.reject(error);
   }
 );
 
-// Add response interceptor for logging
+// Add response interceptor
 designApi.interceptors.response.use(
   (response) => {
-    // Calculate request duration
-    const duration = response.config.metadata?.startTime
-      ? new Date().getTime() - response.config.metadata.startTime
-      : undefined;
-
-    // Log the response
-    logger.info({
-      method: response.config.method?.toUpperCase(),
-      url: response.config.url,
-      status: response.status,
-      duration,
-      message: `Design API Response: ${
-        response.status
-      } ${response.config.method?.toUpperCase()} ${response.config.url}`,
-      data: response.data,
-    });
-
     return response;
   },
   (error) => {
-    // Calculate request duration
-    const duration = error.config?.metadata?.startTime
-      ? new Date().getTime() - error.config.metadata.startTime
-      : undefined;
-
-    // Log the error
-    logger.error({
-      method: error.config?.method?.toUpperCase(),
-      url: error.config?.url,
-      status: error.response?.status,
-      duration,
-      message: `Design API Error: ${
-        error.response?.status || "Network Error"
-      } ${error.config?.method?.toUpperCase() || "UNKNOWN"} ${
-        error.config?.url || "UNKNOWN"
-      }`,
-      error: error.response?.data || error,
-    });
-
     return Promise.reject(error);
   }
 );
@@ -168,6 +115,9 @@ const designService = {
     options: DesignOptions
   ): Promise<DesignSubmitResponse> => {
     try {
+      // Track design request started
+      trackDesign.requestStarted(options.designType);
+
       validateDesignRequest(file, prompt, options.designType);
 
       const formData = new FormData();
@@ -183,6 +133,9 @@ const designService = {
         DESIGN_ROUTES.submit(options.designType),
         formData
       );
+
+      // Track design request submitted
+      trackDesign.requestSubmitted(options.designType);
 
       return data;
     } catch (error) {
@@ -210,6 +163,11 @@ const designService = {
       const { data } = await designApi.get<DesignStatusResponse>(
         DESIGN_ROUTES.status(requestId)
       );
+
+      // If the design is complete, track that the result was viewed
+      if (data.status === "success") {
+        trackDesign.resultViewed("interior");
+      }
 
       return data;
     } catch (error) {

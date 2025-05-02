@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import authApi from "../../api/auth";
 import { UserProfile } from "../../api/types/auth.types";
+import { trackAuth } from "../analytics";
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -37,6 +38,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       const response = await authApi.getProfile();
       setUser(response.data);
       setIsAuthenticated(true);
+      trackAuth.profileView();
     } catch (error) {
       localStorage.removeItem("token");
       setIsAuthenticated(false);
@@ -55,6 +57,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       }
 
       localStorage.setItem("token", response.data.token);
+      trackAuth.login();
       await loadUserProfile();
       navigate("/");
     } catch (error) {
@@ -70,6 +73,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         throw new Error(response.message || "Registration failed");
       }
 
+      trackAuth.register();
       navigate("/login");
     } catch (error) {
       throw error;
@@ -83,6 +87,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       localStorage.removeItem("token");
       setIsAuthenticated(false);
       setUser(null);
+      trackAuth.logout();
       navigate("/login");
     }
   };

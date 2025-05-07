@@ -2,7 +2,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public statusCode: number = 500,
-    public code: string = "INTERNAL_ERROR"
+    public code: string = "INTERNAL_ERROR",
+    public details?: Record<string, any>
   ) {
     super(message);
     this.name = "ApiError";
@@ -36,8 +37,34 @@ export class ApiError extends Error {
 
   static internal(
     message: string = "Internal Server Error",
-    code: string = "INTERNAL_ERROR"
+    code: string = "INTERNAL_ERROR",
+    details?: Record<string, any>
   ) {
-    return new ApiError(message, 500, code);
+    return new ApiError(message, 500, code, details);
+  }
+  
+  /**
+   * Create an ApiError from a server response
+   */
+  static fromResponse(
+    code: string,
+    message: string,
+    details?: Record<string, any>
+  ) {
+    // Map common error codes to appropriate status codes
+    let statusCode = 500;
+    if (code.includes("INVALID") || code.includes("MISSING")) {
+      statusCode = 400;
+    } else if (code.includes("UNAUTHORIZED") || code.includes("TOKEN")) {
+      statusCode = 401;
+    } else if (code.includes("FORBIDDEN")) {
+      statusCode = 403;
+    } else if (code.includes("NOT_FOUND")) {
+      statusCode = 404;
+    } else if (code.includes("RATE_LIMIT")) {
+      statusCode = 429;
+    }
+    
+    return new ApiError(message, statusCode, code, details);
   }
 }

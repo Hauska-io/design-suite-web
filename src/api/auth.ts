@@ -6,6 +6,7 @@ import {
   UserProfile,
 } from "./types/auth.types";
 import "./utils/axios-extensions";
+import * as sentryUtils from "../lib/sentry";
 
 const API_URL = import.meta.env.VITE_USER_API_BASE_URL || "";
 
@@ -55,21 +56,58 @@ axios.interceptors.response.use(
 
 const authApi = {
   register: async (data: RegisterData) => {
-    const response = await axios.post<AuthResponse>(
-      `${API_URL}/users/register`,
-      data
+    // Add breadcrumb for debugging
+    sentryUtils.addBreadcrumb({
+      category: "auth",
+      message: "User registration",
+      level: "info",
+      data: { email: data.email },
+    });
+
+    return sentryUtils.withMonitoring(
+      "auth.register",
+      async () => {
+        const response = await axios.post<AuthResponse>(
+          `${API_URL}/users/register`,
+          data
+        );
+        return response.data;
+      },
+      { email: data.email }
     );
-    return response.data;
   },
 
   login: async (data: LoginData) => {
     sessionStorage.removeItem("autoLogout");
 
-    const response = await axios.post<AuthResponse>(
-      `${API_URL}/tokens/request`,
-      data
+    // Add breadcrumb for debugging
+    sentryUtils.addBreadcrumb({
+      category: "auth",
+      message: "User login attempt",
+      level: "info",
+      data: { email: data.email },
+    });
+
+    return sentryUtils.withMonitoring(
+      "auth.login",
+      async () => {
+        const response = await axios.post<AuthResponse>(
+          `${API_URL}/tokens/request`,
+          data
+        );
+
+        // Set user information in Sentry when login is successful
+        if (response.data && response.data.data) {
+          // We don't have user_id in the response, so we'll use email as identifier
+          sentryUtils.setUser({
+            email: data.email,
+          });
+        }
+
+        return response.data;
+      },
+      { email: data.email }
     );
-    return response.data;
   },
 
   refreshToken: async () => {
@@ -96,10 +134,19 @@ const authApi = {
   },
 
   getProfile: async () => {
-    const response = await axios.get<{ data: UserProfile }>(
-      `${API_URL}/profiles/me`
-    );
-    return response.data;
+    // Add breadcrumb for debugging
+    sentryUtils.addBreadcrumb({
+      category: "auth",
+      message: "Getting user profile",
+      level: "info",
+    });
+
+    return sentryUtils.withMonitoring("auth.getProfile", async () => {
+      const response = await axios.get<{ data: UserProfile }>(
+        `${API_URL}/profiles/me`
+      );
+      return response.data;
+    });
   },
 
   // Check if user has a valid token by trying to access a protected endpoint

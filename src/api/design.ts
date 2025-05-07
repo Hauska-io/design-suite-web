@@ -8,6 +8,7 @@ import "./utils/axios-extensions";
 import config from "@/config";
 import { ApiError } from "./utils/apiError";
 import { trackDesign } from "../lib/analytics";
+import * as sentryUtils from "../lib/sentry";
 
 // Define the API routes
 const DESIGN_ROUTES = {
@@ -114,36 +115,135 @@ const designService = {
     prompt: string,
     options: DesignOptions
   ): Promise<DesignSubmitResponse> => {
-    try {
-      // Track design request started
-      trackDesign.requestStarted(options.designType);
+    // Add breadcrumb for debugging
+    sentryUtils.addBreadcrumb({
+      category: "design",
+      message: "Submitting design request",
+      level: "info",
+      data: {
+        designType: options.designType,
+        fileSize: file.size,
+        promptLength: prompt.length,
+        options: {
+          geometry: options.geometry,
+          creativity: options.creativity,
+          dynamic: options.dynamic,
+          sharpen: options.sharpen,
+          seed: options.seed,
+        },
+      },
+    });
 
-      validateDesignRequest(file, prompt, options.designType);
+    // Track design request started
+    trackDesign.requestStarted(options.designType);
 
-      const formData = new FormData();
-      formData.append("image", file);
-      formData.append("prompt", prompt);
-      formData.append("geometry", options.geometry.toString());
-      formData.append("creativity", options.creativity.toString());
-      formData.append("dynamic", options.dynamic.toString());
-      formData.append("sharpen", options.sharpen.toString());
-      formData.append("seed", options.seed.toString());
+    // Use withMonitoring for performance tracking and error handling
+    return sentryUtils.withMonitoring(
+      "design.submitDesignRequest",
+      async () => {
+        try {
+          validateDesignRequest(file, prompt, options.designType);
 
-      const { data } = await designApi.post<DesignSubmitResponse>(
-        DESIGN_ROUTES.submit(options.designType),
-        formData
-      );
+          const formData = new FormData();
+          formData.append("image", file);
+          formData.append("prompt", prompt);
+          formData.append("geometry", options.geometry.toString());
+          formData.append("creativity", options.creativity.toString());
+          formData.append("dynamic", options.dynamic.toString());
+          formData.append("sharpen", options.sharpen.toString());
+          formData.append("seed", options.seed.toString());
 
-      // Track design request submitted
-      trackDesign.requestSubmitted(options.designType);
+          const { data } = await designApi.post<DesignSubmitResponse>(
+            DESIGN_ROUTES.submit(options.designType),
+            formData
+          );
 
-      return data;
-    } catch (error) {
-      if (error instanceof ApiError) {
-        throw error;
+          // Track design request submitted
+          trackDesign.requestSubmitted(options.designType);
+
+          return data;
+        } catch (error) {
+          if (error instanceof ApiError) {
+            // Add the ApiError to Sentry with its code and details
+            sentryUtils.setTag(
+              "error_code",
+              (error as ApiError).code || "unknown"
+            );
+            
+            // Capture the full error details in Sentry
+            sentryUtils.captureException(error, {
+              extra: {
+                apiErrorDetails: {
+                  code: error.code,
+                  message: error.message,
+                  details: error.details
+                }
+              }
+            });
+            
+            throw error;
+          } else if (axios.isAxiosError(error) && error.response) {
+            // For Axios errors, capture the full response
+            const responseData = error.response.data;
+            
+            // Set tags for better filtering
+            if (responseData && responseData.code) {
+              sentryUtils.setTag("error_code", responseData.code);
+            }
+            
+            // Create a more descriptive error message that includes details
+            let errorMessage = responseData.message || 'Failed to submit design request';
+            if (responseData.details) {
+              // Create a formatted error message with details
+              const detailsStr = JSON.stringify(responseData.details, null, 2);
+              errorMessage = `${errorMessage}\nDetails: ${detailsStr}`;
+              
+              // Set additional tags for specific error types
+              if (responseData.details.receivedType) {
+                sentryUtils.setTag("received_type", responseData.details.receivedType);
+              }
+            }
+            
+            // Create a new error with the detailed message
+            const detailedError = new Error(errorMessage);
+            
+            // Capture the full API response
+            sentryUtils.captureException(detailedError, {
+              extra: {
+                endpoint: DESIGN_ROUTES.submit(options.designType),
+                method: "POST",
+                status: error.response.status,
+                statusText: error.response.statusText,
+                responseData: responseData,
+                requestData: {
+                  designType: options.designType,
+                  fileSize: file.size,
+                  promptLength: prompt.length,
+                  options: {
+                    geometry: options.geometry,
+                    creativity: options.creativity,
+                    dynamic: options.dynamic,
+                    sharpen: options.sharpen,
+                    seed: options.seed
+                  }
+                }
+              }
+            });
+            
+            // Create a more informative ApiError with the response details
+            if (responseData && responseData.code && responseData.message) {
+              throw ApiError.fromResponse(responseData.code, responseData.message, responseData.details);
+            }
+          }
+          throw ApiError.internal("Failed to submit design request");
+        }
+      },
+      {
+        designType: options.designType,
+        fileSize: file.size,
+        promptLength: prompt.length,
       }
-      throw ApiError.internal("Failed to submit design request");
-    }
+    );
   },
 
   /**
@@ -152,30 +252,110 @@ const designService = {
   checkDesignStatus: async (
     requestId: string
   ): Promise<DesignStatusResponse> => {
-    try {
-      if (!requestId) {
-        throw ApiError.badRequest(
-          "Request ID is required",
-          "MISSING_REQUEST_ID"
-        );
-      }
+    // Add breadcrumb for debugging
+    sentryUtils.addBreadcrumb({
+      category: "design",
+      message: "Checking design status",
+      level: "info",
+      data: { requestId },
+    });
 
-      const { data } = await designApi.get<DesignStatusResponse>(
-        DESIGN_ROUTES.status(requestId)
-      );
+    return sentryUtils.withMonitoring(
+      "design.checkDesignStatus",
+      async () => {
+        try {
+          if (!requestId) {
+            throw ApiError.badRequest(
+              "Request ID is required",
+              "MISSING_REQUEST_ID"
+            );
+          }
 
-      // If the design is complete, track that the result was viewed
-      if (data.status === "success") {
-        trackDesign.resultViewed("interior");
-      }
+          const { data } = await designApi.get<DesignStatusResponse>(
+            DESIGN_ROUTES.status(requestId)
+          );
 
-      return data;
-    } catch (error) {
-      if (error instanceof ApiError) {
-        throw error;
-      }
-      throw ApiError.internal("Failed to check design status");
-    }
+          // If the design is complete, track that the result was viewed
+          if (data.status === "success") {
+            trackDesign.resultViewed("interior");
+
+            // Add a breadcrumb for successful design completion
+            sentryUtils.addBreadcrumb({
+              category: "design",
+              message: "Design completed successfully",
+              level: "info",
+              data: { requestId },
+            });
+          }
+
+          return data;
+        } catch (error) {
+          if (error instanceof ApiError) {
+            // Add the ApiError to Sentry with its code and details
+            sentryUtils.setTag(
+              "error_code",
+              (error as ApiError).code || "unknown"
+            );
+            
+            // Capture the full error details in Sentry
+            sentryUtils.captureException(error, {
+              extra: {
+                apiErrorDetails: {
+                  code: error.code,
+                  message: error.message,
+                  details: error.details
+                }
+              }
+            });
+            
+            throw error;
+          } else if (axios.isAxiosError(error) && error.response) {
+            // For Axios errors, capture the full response
+            const responseData = error.response.data;
+            
+            // Set tags for better filtering
+            if (responseData && responseData.code) {
+              sentryUtils.setTag("error_code", responseData.code);
+            }
+            
+            // Create a more descriptive error message that includes details
+            let errorMessage = responseData.message || 'Failed to check design status';
+            if (responseData.details) {
+              // Create a formatted error message with details
+              const detailsStr = JSON.stringify(responseData.details, null, 2);
+              errorMessage = `${errorMessage}\nDetails: ${detailsStr}`;
+              
+              // Set additional tags for specific error types
+              if (responseData.details.receivedType) {
+                sentryUtils.setTag("received_type", responseData.details.receivedType);
+              }
+            }
+            
+            // Create a new error with the detailed message
+            const detailedError = new Error(errorMessage);
+            
+            // Capture the full API response
+            sentryUtils.captureException(detailedError, {
+              extra: {
+                endpoint: DESIGN_ROUTES.status(requestId),
+                method: "GET",
+                status: error.response.status,
+                statusText: error.response.statusText,
+                responseData: responseData,
+                requestData: { requestId }
+              }
+            });
+            
+            // Create a more informative ApiError with the response details
+            if (responseData && responseData.code && responseData.message) {
+              throw ApiError.fromResponse(responseData.code, responseData.message, responseData.details);
+            }
+          }
+          throw ApiError.internal("Failed to check design status");
+        }
+      },
+      { requestId }
+    );
   },
 
   /**

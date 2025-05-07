@@ -201,7 +201,7 @@ function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
           <Footer />
         </div>
       </div>
-      <Toaster position="top-center" />
+      <Toaster position="top-center" richColors />
     </>
   );
 }

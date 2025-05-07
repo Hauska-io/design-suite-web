@@ -1,5 +1,6 @@
 import { ListMessagesResponse, SendMessageResponse } from "./types/chat.types";
 import { trackChat } from "../lib/analytics";
+import * as sentryUtils from "../lib/sentry";
 
 const API_URL = import.meta.env.VITE_USER_API_BASE_URL || "";
 
@@ -10,43 +11,61 @@ export const chatService = {
   ): Promise<SendMessageResponse> => {
     const url = `${API_URL}/chats/send-message`;
 
-    try {
-      // Track message sending
-      trackChat.messageSent(message.length);
+    // Add breadcrumb for debugging
+    sentryUtils.addBreadcrumb({
+      category: "chat",
+      message: "Sending chat message",
+      level: "info",
+      data: { messageLength: message.length },
+    });
 
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ message }),
-      });
+    // Track message sending
+    trackChat.messageSent(message.length);
 
-      const data: SendMessageResponse = await response.json();
+    return sentryUtils.withMonitoring(
+      "api.chat.sendMessage",
+      async () => {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ message }),
+        });
 
-      // Track message received
-      if (response.ok) {
-        trackChat.messageReceived();
-      }
+        const data: SendMessageResponse = await response.json();
 
-      if (!response.ok) {
-        throw new Error("Failed to send message");
-      }
+        // Track message received
+        if (response.ok) {
+          trackChat.messageReceived();
+        }
 
-      return data;
-    } catch (error) {
-      throw error;
-    }
+        if (!response.ok) {
+          const errorMessage = data.message || "Failed to send message";
+          throw new Error(errorMessage);
+        }
+
+        return data;
+      },
+      { messageLength: message.length }
+    );
   },
 
   listMessages: async (token: string): Promise<ListMessagesResponse> => {
     const url = `${API_URL}/chats/list-messages`;
 
-    try {
-      // Track chat started when messages are loaded
-      trackChat.chatStarted();
+    // Add breadcrumb for debugging
+    sentryUtils.addBreadcrumb({
+      category: "chat",
+      message: "Listing chat messages",
+      level: "info",
+    });
 
+    // Track chat started when messages are loaded
+    trackChat.chatStarted();
+
+    return sentryUtils.withMonitoring("api.chat.listMessages", async () => {
       const response = await fetch(url, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -60,8 +79,6 @@ export const chatService = {
       }
 
       return data;
-    } catch (error) {
-      throw error;
-    }
+    });
   },
 };

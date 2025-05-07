@@ -18,6 +18,11 @@ export function LoginPage() {
     password: "",
   });
 
+  // Clear any existing token when the login page loads
+  useEffect(() => {
+    localStorage.removeItem("token");
+  }, []);
+
   // Display a message passed via navigation state (e.g., after registration)
   useEffect(() => {
     if (location.state?.message) {

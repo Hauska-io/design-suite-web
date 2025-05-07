@@ -18,6 +18,7 @@ import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "./lib/contexts/AuthContext";
 import Joyride, { CallBackProps } from "react-joyride";
 import { useLocation } from "react-router-dom";
+import { ProtectedRoute } from "./components/ProtectedRoute";
 
 function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
   const { isAuthenticated, loading } = useAuth();
@@ -162,19 +163,15 @@ function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
               <Route
                 path="/profile"
                 element={
-                  !isAuthenticated ? (
-                    <Navigate to="/login" replace />
-                  ) : (
+                  <ProtectedRoute>
                     <ProfilePage />
-                  )
+                  </ProtectedRoute>
                 }
               />
               <Route
                 path="/"
                 element={
-                  !isAuthenticated ? (
-                    <Navigate to="/login" replace />
-                  ) : (
+                  <ProtectedRoute>
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                       <div className="col-span-1">
                         <UploadCard
@@ -193,7 +190,7 @@ function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
                         />
                       </div>
                     </div>
-                  )
+                  </ProtectedRoute>
                 }
               />
             </Routes>
@@ -203,8 +200,8 @@ function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
         <div>
           <Footer />
         </div>
-        <Toaster position="top-right" richColors duration={3000} />
       </div>
+      <Toaster position="top-center" />
     </>
   );
 }

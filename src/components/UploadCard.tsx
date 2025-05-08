@@ -186,7 +186,7 @@ export default function UploadCard({
         const pollInterval = setInterval(async () => {
           try {
             const statusResponse = await designService.checkDesignStatus(
-              submitResponse.id
+              submitResponse.id || ""
             );
 
             setProcessingTime(Math.floor((Date.now() - startTime) / 1000));
@@ -196,7 +196,7 @@ export default function UploadCard({
                 clearInterval(pollInterval);
                 setResult({
                   inputImageUrl: imageUrl || "",
-                  resultImageUrl: statusResponse.message[0],
+                  resultImageUrl: statusResponse.message || "",
                   status: "success",
                 });
                 setIsLoading(false);

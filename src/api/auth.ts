@@ -3,7 +3,7 @@ import {
   RegisterData,
   AuthResponse,
   LoginData,
-  UserProfile,
+  ProfileResponse,
 } from "./types/auth.types";
 import "./utils/axios-extensions";
 import * as sentryUtils from "../lib/sentry";
@@ -41,7 +41,13 @@ axios.interceptors.response.use(
 
     const isTokenExpired =
       error.response?.status === 401 ||
-      error.response?.data?.message?.toLowerCase().includes("token is expired");
+      error.response?.data?.message
+        ?.toLowerCase()
+        .includes("token is expired") ||
+      error.response?.data?.message
+        ?.toLowerCase()
+        .includes("authentication failed") ||
+      error.response?.data?.message?.toLowerCase().includes("invalid token");
 
     if (isTokenExpired) {
       if (!originalRequest._logout) {
@@ -142,7 +148,7 @@ const authApi = {
     });
 
     return sentryUtils.withMonitoring("auth.getProfile", async () => {
-      const response = await axios.get<{ data: UserProfile }>(
+      const response = await axios.get<ProfileResponse>(
         `${API_URL}/profiles/me`
       );
       return response.data;
@@ -152,6 +158,12 @@ const authApi = {
   // Check if user has a valid token by trying to access a protected endpoint
   validateToken: async () => {
     try {
+      // If no token exists, immediately return false
+      const token = localStorage.getItem("token");
+      if (!token) {
+        return false;
+      }
+
       // Use the profile endpoint to validate the token
       await axios.get(`${API_URL}/profiles/me`);
       return true;
@@ -161,7 +173,11 @@ const authApi = {
         error.response?.status === 401 ||
         error.response?.data?.message
           ?.toLowerCase()
-          .includes("token is expired")
+          .includes("token is expired") ||
+        error.response?.data?.message
+          ?.toLowerCase()
+          .includes("authentication failed") ||
+        error.response?.data?.message?.toLowerCase().includes("invalid token")
       ) {
         // Auto logout the user
         handleLogout();

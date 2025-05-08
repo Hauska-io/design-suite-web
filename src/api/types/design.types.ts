@@ -7,33 +7,29 @@ export interface DesignOptions {
   designType: "interior" | "exterior";
 }
 
+// Response interfaces with common error properties
+interface BaseResponse {
+  status: string;
+  message?: string;
+}
+
 // Initial submission response
-export interface DesignSubmitResponse {
-  status: "success";
-  id: string;
-  seed: number;
-  prompt: string;
+export interface DesignSubmitResponse extends BaseResponse {
+  status: string; // Could be "success" or "error"
+  message?: string; // Present in error responses
+  id?: string; // Present in success responses
+  seed?: number; // Present in success responses
+  prompt?: string; // Present in success responses
 }
 
-// Status check response - can be in different states
-export interface DesignStatusStartingResponse {
-  status: "starting";
+// Status check response
+export interface DesignStatusResponse extends BaseResponse {
+  status: "starting" | "processing" | "success" | "error";
+  message?: string; // Present in error responses
+  id?: string;
+  generated_images?: string[];
+  prompt?: string;
+  seed?: number;
 }
-
-export interface DesignStatusProcessingResponse {
-  status: "processing";
-}
-
-export interface DesignStatusSuccessResponse {
-  status: "success";
-  message: string[];
-  seed: number;
-}
-
-// Union type for all possible status responses
-export type DesignStatusResponse =
-  | DesignStatusStartingResponse
-  | DesignStatusProcessingResponse
-  | DesignStatusSuccessResponse;
 
 export type ApiType = "internal" | "external";

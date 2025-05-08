@@ -42,8 +42,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         if (isValid) {
           loadUserProfile();
         } else {
-          // If token is not valid, clear it
+          // If token is not valid, clear it and update loading state
+          localStorage.removeItem("token");
+          setIsAuthenticated(false);
+          setUser(null);
           setLoading(false);
+
+          // Redirect to login if not already on an auth page
+          const isAuthPage = ["/login", "/register", "/forgot-password"].some(
+            (path) => location.pathname.startsWith(path)
+          );
+
+          if (!isAuthPage) {
+            toast.error("Your session has expired. Please login again.");
+
+            setTimeout(() => {
+              navigate("/login");
+            }, 1500);
+          }
         }
       });
     } else {
@@ -79,7 +95,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
         if (!isAuthPage) {
           toast.error("Your session has expired. Please login again.");
-          navigate("/login");
+          setTimeout(() => {
+            navigate("/login");
+          }, 1500);
         }
       }
       return isValid;
@@ -95,6 +113,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const loadUserProfile = async () => {
     try {
       const response = await authApi.getProfile();
+
+      // Check if response contains an error status despite 200 OK HTTP status
+      if (response.status === "error") {
+        // Check if error is related to expired/invalid token
+        if (
+          response.message &&
+          (response.message.toLowerCase().includes("token is expired") ||
+            response.message.toLowerCase().includes("authentication failed") ||
+            response.message.toLowerCase().includes("invalid token"))
+        ) {
+          // Handle token expiration
+          localStorage.removeItem("token");
+          setIsAuthenticated(false);
+          setUser(null);
+
+          // Only show error and redirect if we're not already on an auth page
+          const isAuthPage = ["/login", "/register", "/forgot-password"].some(
+            (path) => location.pathname.startsWith(path)
+          );
+
+          if (!isAuthPage) {
+            toast.error("Your session has expired. Please login again.");
+
+            setTimeout(() => {}, 1500);
+          }
+
+          setLoading(false);
+          return;
+        }
+      }
+
+      // If response is valid, set the user data
       setUser(response.data);
       setIsAuthenticated(true);
       trackAuth.profileView();
@@ -118,7 +168,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
         if (!isAuthPage) {
           toast.error("Your session has expired. Please login again.");
-          navigate("/login");
+          setTimeout(() => {
+            navigate("/login");
+          }, 1500);
         }
       } else {
         // For other errors, just clear the session

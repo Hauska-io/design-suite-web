@@ -21,6 +21,8 @@ export interface SendMessageResponse {
 }
 
 export interface ListMessagesResponse {
+  status?: string;
+  message?: string;
   data: {
     chats: Message[];
   };

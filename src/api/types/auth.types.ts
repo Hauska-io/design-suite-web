@@ -35,3 +35,11 @@ export interface UserProfile {
   industry_association?: string;
   is_student?: boolean;
 }
+
+// Response interface that can be either success or error
+export interface ProfileResponse {
+  status: string;
+  message?: string;
+  data: UserProfile | null;
+  meta?: any;
+}

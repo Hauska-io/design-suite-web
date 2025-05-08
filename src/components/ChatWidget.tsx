@@ -1,17 +1,38 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { X, Minimize2, Maximize2 } from "lucide-react";
+import {
+  Minimize2,
+  Maximize2,
+  Copy,
+  Paperclip,
+  Trash2,
+  MinusIcon,
+  SendHorizonal,
+  X as XIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { chatService } from "@/api/chat";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { toast } from "sonner";
 import { Message as ApiMessage } from "@/api/types/chat.types";
-import { Input } from "./ui/input";
 import { MarkdownMessage } from "./MarkdownMessage";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "./ui/tooltip";
+import { RiResetLeftLine } from "react-icons/ri";
 
 interface Message extends ApiMessage {
   timestamp: string;
   status?: "sending" | "sent" | "error";
   tempId?: string;
+}
+
+interface FilePreview {
+  file: File;
+  previewUrl: string;
+  type: string;
 }
 
 export function ChatWidget() {
@@ -24,7 +45,13 @@ export function ChatWidget() {
   const [pendingMessages, setPendingMessages] = useState<Set<string>>(
     new Set()
   );
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [selectedFiles, setSelectedFiles] = useState<FilePreview[]>([]);
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -34,8 +61,12 @@ export function ChatWidget() {
     if (isOpen && isAuthenticated) {
       loadMessages();
     }
-    scrollToBottom();
   }, [isOpen, isAuthenticated]);
+
+  useEffect(() => {
+    // Auto-scroll to bottom when new messages are added
+    scrollToBottom();
+  }, [messages]);
 
   const loadMessages = async () => {
     try {
@@ -73,10 +104,44 @@ export function ChatWidget() {
     []
   );
 
+  // Function to adjust textarea height
+  const adjustTextareaHeight = useCallback(
+    (target: HTMLTextAreaElement | null, reset = false) => {
+      if (!target) return;
+
+      if (reset) {
+        // Reset to default height
+        target.style.height = "26px";
+        return;
+      }
+
+      // Adjust height based on content
+      target.style.height = "";
+      const newHeight = Math.min(target.scrollHeight, 15 * 24); // 15 lines max
+      target.style.height = `${newHeight}px`;
+    },
+    []
+  );
+
+  // Function to reset textarea and clear file attachments
+  const resetTextarea = useCallback(() => {
+    setInputValue("");
+    adjustTextareaHeight(textareaRef.current, true);
+
+    // Clear file attachments
+    selectedFiles.forEach((file) => {
+      if (file.previewUrl) {
+        URL.revokeObjectURL(file.previewUrl);
+      }
+    });
+    setSelectedFiles([]);
+    setIsPreviewMode(false);
+  }, [adjustTextareaHeight, selectedFiles]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const token = localStorage.getItem("token");
-    if (!inputValue.trim() || !token) return;
+    if ((!inputValue.trim() && selectedFiles.length === 0) || !token) return;
 
     const tempId = Date.now().toString();
     const timestamp = new Date().toLocaleTimeString([], {
@@ -98,10 +163,12 @@ export function ChatWidget() {
 
     setMessages((prev) => [...prev, userMessage]);
     setPendingMessages((prev) => new Set(prev).add(tempId));
-    setInputValue("");
+    resetTextarea(); // This now clears both the textarea and file attachments
     setIsTyping(true);
 
     try {
+      // Currently the API may not support file uploads, so we'll just send the message
+      // In a real implementation, you would include the files in the API call
       const response = await chatService.sendMessage(inputValue, token);
 
       // Update user message status to sent
@@ -114,11 +181,11 @@ export function ChatWidget() {
 
       // Add AI response
       const aiMessage: Message = {
-        id: Date.now().toString(), // Generate a unique ID
-        query_message: "", // No query message for AI response
-        response_message: response.data.response, // Use the response from the data object
+        id: Date.now().toString(),
+        query_message: "",
+        response_message: response.data.response,
         role: "assistant",
-        created_at: new Date().toISOString(), // Current timestamp
+        created_at: new Date().toISOString(),
         user_id: "assistant",
         timestamp: new Date().toLocaleTimeString([], {
           hour: "2-digit",
@@ -140,6 +207,111 @@ export function ChatWidget() {
       setIsTyping(false);
       toast.error("Failed to send message");
     }
+  };
+
+  const handleCopyMessage = (message: string) => {
+    navigator.clipboard
+      .writeText(message)
+      .then(() => {
+        toast.success("Message copied to clipboard");
+      })
+      .catch((error) => {
+        console.error("Failed to copy message:", error);
+        toast.error("Failed to copy message");
+      });
+  };
+
+  const handleFileButtonClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      const newFiles: FilePreview[] = [];
+
+      // Limit to 5 files
+      const filesToProcess = Array.from(files).slice(0, 5);
+
+      filesToProcess.forEach((file) => {
+        // Check file type
+        const fileType = file.type.split("/")[0];
+        if (fileType === "image") {
+          const previewUrl = URL.createObjectURL(file);
+          newFiles.push({
+            file,
+            previewUrl,
+            type: "image",
+          });
+        } else {
+          // For non-image files
+          newFiles.push({
+            file,
+            previewUrl: "",
+            type: "document",
+          });
+        }
+      });
+
+      setSelectedFiles([...selectedFiles, ...newFiles].slice(0, 5));
+      setIsPreviewMode(true);
+      e.target.value = ""; // Clear the input
+    }
+  };
+
+  const removeFile = (index: number) => {
+    const newFiles = [...selectedFiles];
+    // Release the object URL to avoid memory leaks
+    if (newFiles[index].previewUrl) {
+      URL.revokeObjectURL(newFiles[index].previewUrl);
+    }
+    newFiles.splice(index, 1);
+    setSelectedFiles(newFiles);
+    if (newFiles.length === 0) {
+      setIsPreviewMode(false);
+    }
+  };
+
+  const renderFilePreview = () => {
+    if (selectedFiles.length === 0) return null;
+
+    return (
+      <div className="w-full pt-1 sm:pt-2">
+        <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
+          {selectedFiles.map((file, index) => (
+            <div key={index} className="relative flex-shrink-0">
+              {file.type === "image" ? (
+                <div className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-md overflow-hidden border">
+                  <img
+                    src={file.previewUrl}
+                    alt={file.file.name}
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    onClick={() => removeFile(index)}
+                    className="absolute top-0 right-0 p-1 bg-black/70 rounded-bl-md"
+                  >
+                    <XIcon className="w-2 h-2 sm:w-3 sm:h-3 text-white" />
+                  </button>
+                </div>
+              ) : (
+                <div className="relative w-12 h-12 sm:w-16 sm:h-16 flex items-center justify-center border rounded-md bg-slate-100 dark:bg-slate-700 overflow-hidden">
+                  <div className="text-[8px] sm:text-xs text-center px-1 truncate max-w-full">
+                    {file.file.name}
+                  </div>
+                  <button
+                    onClick={() => removeFile(index)}
+                    className="absolute top-0 right-0 p-1 bg-black/70 rounded-bl-md"
+                  >
+                    <XIcon className="w-2 h-2 sm:w-3 sm:h-3 text-white" />
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   };
 
   if (!isOpen) {
@@ -164,205 +336,372 @@ export function ChatWidget() {
   }
 
   return (
-    <div
-      className={cn(
-        isFullscreen
-          ? "fixed inset-4 md:inset-8 w-auto h-auto"
-          : "fixed bottom-4 right-4 w-[92vw] sm:w-[450px] max-h-[85vh] min-h-[96%] md:min-h-[600px]",
-        "bg-white dark:bg-card border rounded-lg shadow-xl",
-        "flex flex-col z-50",
-        "transition-all duration-500 ease-in-out transform",
-        isFullscreen ? "scale-100" : "scale-100",
-        "animate-in fade-in-0 slide-in-from-bottom-4 duration-500"
-      )}
-    >
-      {/* Header */}
+    <TooltipProvider>
       <div
         className={cn(
-          "flex items-center justify-between p-4 border-b",
-          isFullscreen && "md:px-6"
+          isFullscreen
+            ? "fixed inset-4 md:inset-8 w-auto h-auto"
+            : "fixed bottom-4 right-4 w-[92vw] sm:w-[450px] max-h-[85vh] min-h-[96%] md:min-h-[600px]",
+          "bg-white dark:bg-card border rounded-lg shadow-xl",
+          "flex flex-col z-50",
+          "transition-all duration-500 ease-in-out transform",
+          isFullscreen ? "scale-100" : "scale-100",
+          "animate-in fade-in-0 slide-in-from-bottom-4 duration-500"
         )}
       >
-        <div className="flex items-center gap-2">
-          <img
-            src="/hauska-dark.svg"
-            alt="Hauska Design API"
-            className="w-9 h-9 dark:hidden"
-          />
-          <img
-            src="/hauska-white.svg"
-            alt="Hauska Design API"
-            className="w-9 h-9 hidden dark:block"
-          />
-          <div>
-            <h3 className="font-semibold">Hauska Design Assistant</h3>
-            <p className="text-xs text-muted-foreground">
-              Powered by Perplexity
-            </p>
+        {/* Header */}
+        <div
+          className={cn(
+            "flex items-center justify-between p-4 border-b",
+            isFullscreen && "md:px-6"
+          )}
+        >
+          <div className="flex items-center gap-2">
+            <img
+              src="/hauska-dark.svg"
+              alt="Hauska Design API"
+              className="w-9 h-9 dark:hidden"
+            />
+            <img
+              src="/hauska-white.svg"
+              alt="Hauska Design API"
+              className="w-9 h-9 hidden dark:block"
+            />
+            <div>
+              <h3 className="font-semibold">Hauska Design Assistant</h3>
+              <p className="text-xs text-muted-foreground">
+                Powered by Perplexity
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() =>
+                    toast.warning(
+                      "Clear chat functionality not implemented yet"
+                    )
+                  }
+                  className="p-2 hover:bg-muted-foreground/5 rounded-sm transition-colors"
+                >
+                  <RiResetLeftLine className="w-4 h-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="w-auto px-3 py-1.5" side="bottom">
+                Reset Chat
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => setIsFullscreen(!isFullscreen)}
+                  className="p-2 hover:bg-muted-foreground/5 rounded-sm transition-colors hidden sm:block"
+                >
+                  {isFullscreen ? (
+                    <Minimize2 className="w-4 h-4" />
+                  ) : (
+                    <Maximize2 className="w-4 h-4" />
+                  )}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="w-auto px-3 py-1.5" side="bottom">
+                {isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => {
+                    setIsFullscreen(false);
+                    setIsOpen(false);
+                  }}
+                  className="p-1 hover:bg-muted-foreground/5 rounded-sm transition-colors"
+                >
+                  <MinusIcon className="w-5 h-5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="w-auto px-3 py-1.5" side="bottom">
+                Minimize
+              </TooltipContent>
+            </Tooltip>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-2 hover:bg-muted-foreground/5 rounded-sm transition-colors hidden sm:block"
-            title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-          >
-            {isFullscreen ? (
-              <Minimize2 className="w-4 h-4" />
-            ) : (
-              <Maximize2 className="w-4 h-4" />
-            )}
-          </button>
-          <button
-            onClick={() => {
-              setIsFullscreen(false);
-              setIsOpen(false);
-            }}
-            className="p-1 hover:bg-muted-foreground/5 rounded-sm transition-colors"
-            title="Minimize"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
 
-      <div
-        className={cn("flex-1 overflow-y-auto p-4", isFullscreen && "md:px-6")}
-      >
-        <div className={cn("space-y-4", isFullscreen && "max-w-4xl mx-auto")}>
-          {messages.length === 0 && (
-            <div className="flex flex-1 mt-32 flex-col items-center justify-center  text-center space-y-4 text-muted-foreground">
-              <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center">
-                <img
-                  src="/hauska-dark.svg"
-                  alt="Hauska"
-                  className="w-10 h-10 dark:hidden"
-                />
-                <img
-                  src="/hauska-white.svg"
-                  alt="Hauska"
-                  className="w-10 h-10 hidden dark:block"
-                />
-              </div>
-              <div className="max-w-[320px]">
-                <p className="font-medium mb-1">
-                  Welcome to Hauska Design Assistant!
-                </p>
-                <p className="text-sm">
-                  Ask me anything about design transformations.
-                </p>
-              </div>
-            </div>
+        <div
+          ref={messagesContainerRef}
+          className={cn(
+            "flex-1 overflow-y-auto p-2 sm:p-4 order-2",
+            isFullscreen && "md:px-6"
           )}
-
-          {[...messages]
-            .sort(
-              (a, b) =>
-                new Date(a.created_at).getTime() -
-                new Date(b.created_at).getTime()
-            )
-            .map((message) => {
-              const isPending =
-                message.tempId && pendingMessages.has(message.tempId);
-              const isError = message.status === "error";
-
-              return (
-                <div key={message.id || message.tempId}>
-                  {message.query_message && (
-                    <div className={cn("flex justify-end")}>
-                      <div
-                        className={cn(
-                          " rounded-2xl p-3",
-                          isPending
-                            ? "bg-blue-500/70"
-                            : isError
-                            ? "bg-red-500"
-                            : "bg-blue-500",
-                          "text-white rounded-br-sm",
-                          isPending && "animate-pulse"
-                        )}
-                      >
-                        <p>{message.query_message}</p>
-                        <span className="text-xs opacity-70 mt-1 block">
-                          {message.timestamp}
-                          {isPending && " • Sending..."}
-                          {isError && " • Failed to send"}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                  {message.response_message && (
-                    <div className={cn("flex justify-start mt-2")}>
-                      <div
-                        className={cn(
-                          "w-full rounded-2xl p-3 bg-slate-100 dark:bg-slate-600 rounded-bl-sm"
-                        )}
-                      >
-                        <MarkdownMessage content={message.response_message} />
-                        <span className="text-xs opacity-70 mt-1 block">
-                          {message.timestamp}
-                        </span>
-                      </div>
-                    </div>
-                  )}
+        >
+          <div className={cn("space-y-4", isFullscreen && "max-w-4xl mx-auto")}>
+            {messages.length === 0 && (
+              <div className="flex flex-1 mt-32 flex-col items-center justify-center text-center space-y-4 text-muted-foreground">
+                <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center">
+                  <img
+                    src="/hauska-dark.svg"
+                    alt="Hauska"
+                    className="w-10 h-10 dark:hidden"
+                  />
+                  <img
+                    src="/hauska-white.svg"
+                    alt="Hauska"
+                    className="w-10 h-10 hidden dark:block"
+                  />
                 </div>
-              );
-            })}
-
-          {isTyping && (
-            <div className="flex justify-start">
-              <div className="max-w-[80%] rounded-2xl p-3 bg-slate-100 dark:bg-slate-800 rounded-bl-sm">
-                <div className="flex items-center gap-1">
-                  <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce" />
-                  <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce delay-200" />
-                  <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce delay-400" />
+                <div className="max-w-[320px]">
+                  <p className="font-medium mb-1">
+                    Welcome to Hauska Design Assistant!
+                  </p>
+                  <p className="text-sm">
+                    Ask me anything about design transformations.
+                  </p>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Input area */}
-      <form
-        onSubmit={handleSubmit}
-        className={cn("border-t p-4", isFullscreen && "md:px-6")}
-      >
-        <div className={cn("relative", isFullscreen && "max-w-4xl mx-auto")}>
-          <Input
-            type="text"
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Type your message..."
-            className="w-full rounded-full pl-4 pr-12 py-2 bg-background border focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <button
-            type="submit"
-            disabled={!inputValue.trim()}
-            className={cn(
-              "absolute right-2 top-1/2 -translate-y-1/2",
-              "rounded-full p-1.5 bg-blue-500 text-white",
-              "hover:bg-blue-600 transition-colors",
-              "disabled:opacity-50 disabled:cursor-not-allowed"
             )}
-          >
-            <svg
-              className="w-4 h-4 rotate-90"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-              />
-            </svg>
-          </button>
+
+            {[...messages]
+              .sort(
+                (a, b) =>
+                  new Date(a.created_at).getTime() -
+                  new Date(b.created_at).getTime()
+              )
+              .map((message) => {
+                const isPending =
+                  message.tempId && pendingMessages.has(message.tempId);
+                const isError = message.status === "error";
+
+                return (
+                  <div key={message.id || message.tempId}>
+                    {message.query_message && (
+                      <div
+                        className={cn(
+                          "flex justify-end items-end flex-col group w-full"
+                        )}
+                      >
+                        <div className="relative max-w-full">
+                          <div
+                            className={cn(
+                              "rounded-2xl px-4 py-2",
+                              isPending
+                                ? "bg-blue-500/70"
+                                : isError
+                                ? "bg-red-500"
+                                : "bg-black/15",
+                              "text-white rounded-br-sm max-w-full break-words",
+                              isPending && "animate-pulse"
+                            )}
+                          >
+                            <MarkdownMessage
+                              content={message.query_message}
+                              className="text-white"
+                            />
+                            <span className="text-xs opacity-70 mt-1 block">
+                              {isPending && " • Sending..."}
+                              {isError && " • Failed to send"}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-end gap-0 my-1 sm:my-2">
+                          <span className="text-[10px] sm:text-xs opacity-35 block text-end mr-1 sm:mr-2">
+                            {message.timestamp}
+                          </span>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                onClick={() =>
+                                  toast.warning(
+                                    "Delete message not implemented yet"
+                                  )
+                                }
+                                className="p-1 sm:p-1.5 rounded-sm bg-transparent hover:dark:bg-slate-700"
+                                aria-label="Delete message"
+                              >
+                                <Trash2 className="w-3 h-3 sm:w-4 sm:h-4 opacity-50" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent
+                              className="w-auto px-3 py-1.5"
+                              side="bottom"
+                            >
+                              Delete Response
+                            </TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                onClick={() =>
+                                  message.query_message &&
+                                  handleCopyMessage(message.query_message)
+                                }
+                                className="p-1 sm:p-1.5 rounded-sm bg-transparent hover:dark:bg-slate-700"
+                                aria-label="Copy message"
+                              >
+                                <Copy className="w-3 h-3 sm:w-4 sm:h-4 opacity-50" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent
+                              className="w-auto px-3 py-1.5"
+                              side="bottom"
+                            >
+                              Copy Response
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+                      </div>
+                    )}
+                    {message.response_message && (
+                      <div
+                        className={cn(
+                          "flex justify-start mt-2 group flex-col w-full"
+                        )}
+                      >
+                        <div className="relative max-w-[100%]">
+                          <div
+                            className={cn(
+                              "w-full rounded-2xl px-4 py-3 bg-slate-100 dark:bg-slate-600 rounded-bl-sm break-words"
+                            )}
+                          >
+                            <MarkdownMessage
+                              content={message.response_message}
+                            />
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-0 mt-1 sm:mt-2">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                onClick={() =>
+                                  message.response_message &&
+                                  handleCopyMessage(message.response_message)
+                                }
+                                className="p-1 sm:p-1.5 rounded-sm bg-transparent hover:dark:bg-slate-700"
+                                aria-label="Copy message"
+                              >
+                                <Copy className="w-3 h-3 sm:w-4 sm:h-4 opacity-50" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent
+                              className="w-auto px-3 py-1.5"
+                              side="bottom"
+                            >
+                              Copy Response
+                            </TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                onClick={() =>
+                                  toast.warning(
+                                    "Delete response not implemented yet"
+                                  )
+                                }
+                                className="p-1 sm:p-1.5 rounded-sm bg-transparent hover:dark:bg-slate-700"
+                                aria-label="Copy message"
+                              >
+                                <Trash2 className="w-3 h-3 sm:w-4 sm:h-4 opacity-50" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent
+                              className="w-auto px-3 py-1.5"
+                              side="bottom"
+                            >
+                              Delete Response
+                            </TooltipContent>
+                          </Tooltip>
+                          <span className="text-[10px] sm:text-xs opacity-35 block text-start ml-1 sm:ml-2">
+                            {message.timestamp}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+            {isTyping && (
+              <div className="flex justify-start">
+                <div className="max-w-[80%] rounded-2xl p-3 bg-slate-100 dark:bg-slate-800 rounded-bl-sm">
+                  <div className="flex items-center gap-1">
+                    <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce" />
+                    <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce delay-200" />
+                    <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce delay-400" />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+          <div ref={messagesEndRef} />
         </div>
-      </form>
-    </div>
+
+        {/* Input area */}
+        <form
+          onSubmit={handleSubmit}
+          className={cn(
+            "border-t p-2 sm:p-4 order-3",
+            isFullscreen && "md:px-6"
+          )}
+        >
+          <div className={cn("relative", isFullscreen && "max-w-4xl mx-auto")}>
+            <div className="flex flex-col gap-2 items-center bg-slate-100 dark:bg-black/15 rounded-2xl px-2 sm:px-3 py-2">
+              {renderFilePreview()}
+              <div className="w-full h-fit p-1 sm:p-2 pb-0">
+                <textarea
+                  ref={textareaRef}
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  placeholder="Ask anything about design..."
+                  rows={1}
+                  onInput={(e) =>
+                    adjustTextareaHeight(e.target as HTMLTextAreaElement)
+                  }
+                  className="w-full border-0 bg-transparent resize-none overflow-auto focus:ring-0 focus:outline-none max-h-[360px] text-base leading-relaxed -mb-1"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSubmit(e as any);
+                    }
+                  }}
+                />
+              </div>
+              <div className="flex items-center justify-between pb-1 w-full">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="hidden"
+                  onChange={handleFileChange}
+                  multiple
+                  accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.xls,.xlsx,.txt,.js,.html,.css,.json"
+                />
+                <button
+                  type="button"
+                  onClick={handleFileButtonClick}
+                  className={cn(
+                    "flex-shrink-0 p-1.5 text-slate-500 border rounded-md dark:text-slate-400",
+                    "hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
+                  )}
+                  aria-label="Upload files"
+                >
+                  <Paperclip className="w-5 h-5 opacity-75" />
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={!inputValue.trim() && selectedFiles.length === 0}
+                  className={cn(
+                    "flex-shrink-0 rounded-full p-1.5 bg-blue-500 text-white",
+                    "hover:bg-blue-600 transition-colors",
+                    "disabled:opacity-50 disabled:cursor-not-allowed"
+                  )}
+                >
+                  <SendHorizonal className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </TooltipProvider>
   );
 }

@@ -1,8 +1,6 @@
 import ReactMarkdown from "react-markdown";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { Check, Copy } from "lucide-react";
-import { useState } from "react";
+import { useState, memo } from "react";
 import { cn } from "@/lib/utils";
 import { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -15,7 +13,7 @@ interface MarkdownMessageProps {
   fromUser?: boolean;
 }
 
-export function MarkdownMessage({
+function MarkdownMessageComponent({
   content,
   className,
   fromUser,
@@ -194,3 +192,6 @@ export function MarkdownMessage({
     </div>
   );
 }
+
+// Export a memoized version of the component to prevent unnecessary re-renders
+export const MarkdownMessage = memo(MarkdownMessageComponent);

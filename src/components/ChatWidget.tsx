@@ -10,7 +10,6 @@ import {
   X as XIcon,
   FileText,
   FileJson,
-  FileImage,
   File,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -62,6 +61,10 @@ interface MessageListProps {
   pendingMessages: Set<string>;
   messagesEndRef: React.RefObject<HTMLDivElement>;
   isFullscreen: boolean;
+  loadingMoreMessages?: boolean;
+  hasMoreMessages: boolean;
+  totalMessagesCount: number;
+  displayedMessagesCount: number;
 }
 
 // Create a separate TextInput component
@@ -156,13 +159,43 @@ const MessageList = memo(
     isFullscreen,
     isTyping,
     handleCopyMessage,
+    loadingMoreMessages,
+    hasMoreMessages,
+    totalMessagesCount,
+    displayedMessagesCount,
   }: MessageListProps & {
     isTyping: boolean;
     handleCopyMessage: (message: string) => void;
+    hasMoreMessages: boolean;
+    totalMessagesCount: number;
+    displayedMessagesCount: number;
   }) => {
     return (
       <div className={cn("space-y-4", isFullscreen && "max-w-4xl mx-auto")}>
-        {messages.length === 0 && (
+        {loadingMoreMessages && (
+          <div className="flex justify-center py-2">
+            <div className="flex flex-col items-center gap-1">
+              <div className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce" />
+                <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce delay-200" />
+                <div className="w-2 h-2 rounded-full bg-blue-500 animate-bounce delay-400" />
+              </div>
+              <span className="text-xs text-muted-foreground mt-1">
+                Loading earlier messages...
+              </span>
+            </div>
+          </div>
+        )}
+
+        {hasMoreMessages && !loadingMoreMessages && (
+          <div className="flex justify-center">
+            <div className="text-xs text-muted-foreground px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800">
+              Showing {displayedMessagesCount} of {totalMessagesCount} messages
+            </div>
+          </div>
+        )}
+
+        {messages.length === 0 && !loadingMoreMessages && (
           <div className="flex flex-1 mt-32 flex-col items-center justify-center text-center space-y-4 text-muted-foreground">
             <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center">
               <img
@@ -372,6 +405,7 @@ export function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [displayedMessages, setDisplayedMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [pendingMessages, setPendingMessages] = useState<Set<string>>(
@@ -383,10 +417,74 @@ export function ChatWidget() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [selectedFiles, setSelectedFiles] = useState<FilePreview[]>([]);
   const [, setIsPreviewMode] = useState(false);
+  // Track if this is first load or a reopen
+  const [isFirstOpen, setIsFirstOpen] = useState(true);
+  // Store scroll position
+  const [storedScrollPosition, setStoredScrollPosition] = useState(0);
+
+  // Pagination states
+  const [page, setPage] = useState(1);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
+  const [loadingMoreMessages, setLoadingMoreMessages] = useState(false);
+  // Using 10 messages per page for optimal performance
+  const messagesPerPage = 10;
+
+  // Flag to prevent auto-scroll when loading older messages
+  const [shouldScrollToBottom, setShouldScrollToBottom] = useState(true);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (shouldScrollToBottom && messagesEndRef.current) {
+      // First scroll attempt
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+
+      // Additional scrolls with timeouts to ensure it reaches the bottom
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+      }, 300);
+    }
   };
+
+  // Save scroll position when closing the chat
+  const handleClose = () => {
+    // Save current scroll position before closing
+    if (messagesContainerRef.current) {
+      setStoredScrollPosition(messagesContainerRef.current.scrollTop);
+    }
+    setIsOpen(false);
+  };
+
+  // Handle opening the chat
+  const handleOpen = () => {
+    setIsOpen(true);
+    // Mark that the chat has been opened at least once
+    if (isFirstOpen) {
+      setIsFirstOpen(false);
+      setShouldScrollToBottom(true); // Scroll to bottom on first open
+    } else {
+      setShouldScrollToBottom(false); // Don't auto-scroll on reopen
+    }
+  };
+
+  // Restore scroll position after reopening
+  useEffect(() => {
+    if (
+      isOpen &&
+      !isFirstOpen &&
+      messagesContainerRef.current &&
+      storedScrollPosition > 0
+    ) {
+      // Small timeout to ensure the messages are rendered
+      setTimeout(() => {
+        if (messagesContainerRef.current) {
+          messagesContainerRef.current.scrollTop = storedScrollPosition;
+        }
+      }, 100);
+    }
+  }, [isOpen, isFirstOpen, storedScrollPosition]);
 
   useEffect(() => {
     if (isOpen && isAuthenticated) {
@@ -396,32 +494,139 @@ export function ChatWidget() {
 
   useEffect(() => {
     // Auto-scroll to bottom when new messages are added
-    scrollToBottom();
-  }, [messages]);
+    // But only if this is the first open or we're actively chatting
+    if (isOpen && displayedMessages.length > 0 && shouldScrollToBottom) {
+      scrollToBottom();
+    }
+  }, [displayedMessages, isOpen]);
+
+  // Also scroll to bottom when chat is initially opened
+  useEffect(() => {
+    if (isOpen && isFirstOpen) {
+      scrollToBottom();
+    }
+  }, [isOpen, isFirstOpen]);
+
+  // Set up scroll listener to detect when user scrolls to top
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      // If user scrolls near the top (with a small threshold)
+      if (
+        container.scrollTop < 100 &&
+        hasMoreMessages &&
+        !loadingMoreMessages
+      ) {
+        // Record the scroll position and scroll height before loading more messages
+        const scrollHeightBeforeLoad = container.scrollHeight;
+        const scrollPositionBeforeLoad = container.scrollTop;
+
+        // Load more messages
+        loadMoreMessages();
+
+        // After loading more messages, maintain the relative scroll position
+        const repositionScroll = () => {
+          if (container) {
+            const newScrollHeight = container.scrollHeight;
+            const heightDifference = newScrollHeight - scrollHeightBeforeLoad;
+            container.scrollTop = scrollPositionBeforeLoad + heightDifference;
+          }
+        };
+
+        // Use MutationObserver to detect when messages are added
+        const observer = new MutationObserver(() => {
+          repositionScroll();
+          observer.disconnect();
+        });
+
+        observer.observe(container, { childList: true, subtree: true });
+
+        // Fallback in case MutationObserver doesn't fire
+        setTimeout(repositionScroll, 300);
+      }
+    };
+
+    container.addEventListener("scroll", handleScroll);
+    return () => {
+      container.removeEventListener("scroll", handleScroll);
+    };
+  }, [messagesContainerRef, hasMoreMessages, loadingMoreMessages]);
+
+  // Update displayed messages when messages change or pagination happens
+  useEffect(() => {
+    if (messages.length === 0) {
+      setDisplayedMessages([]);
+      setHasMoreMessages(false);
+      return;
+    }
+
+    // Sort messages by creation time for proper chronological display (oldest first)
+    const sortedMessages = [...messages].sort(
+      (a, b) =>
+        new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    );
+
+    // Calculate if we have more messages to load
+    const totalMessages = sortedMessages.length;
+    const totalDisplayed = page * messagesPerPage;
+    setHasMoreMessages(totalMessages > totalDisplayed);
+
+    // Get the messages for the current display
+    // For pagination, we want to show the most recent messages first (at the bottom)
+    // So we get the last 'page * messagesPerPage' messages
+    const startIndex = Math.max(0, totalMessages - totalDisplayed);
+    const messagesToDisplay = sortedMessages.slice(startIndex);
+
+    setDisplayedMessages(messagesToDisplay);
+  }, [messages, page, messagesPerPage]);
 
   const loadMessages = async () => {
     try {
       const token = localStorage.getItem("token");
       if (!token) return;
 
+      setLoadingMoreMessages(true);
       const response = await chatService.listMessages(token);
 
       if (response?.data?.chats) {
-        setMessages(
-          response.data.chats.map((msg) => ({
-            ...msg,
-            timestamp: new Date(msg.created_at).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-            status: "sent",
-          }))
-        );
+        const formattedMessages = response.data.chats.map((msg) => ({
+          ...msg,
+          timestamp: new Date(msg.created_at).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          status: "sent" as const,
+        }));
+
+        setMessages(formattedMessages);
+        setPage(1); // Reset to page 1 when loading all messages
+
+        // Only auto-scroll on first open, not on reopen
+        setShouldScrollToBottom(isFirstOpen);
       }
+      setLoadingMoreMessages(false);
     } catch (error) {
       console.error("Failed to load messages:", error);
       toast.error("Failed to load messages");
+      setLoadingMoreMessages(false);
     }
+  };
+
+  const loadMoreMessages = () => {
+    // Only load more if we have more messages to show
+    if (!hasMoreMessages) return;
+
+    setLoadingMoreMessages(true);
+    // Disable auto-scrolling when loading older messages
+    setShouldScrollToBottom(false);
+
+    // Simulate loading delay for better UX
+    setTimeout(() => {
+      setPage((prevPage) => prevPage + 1);
+      setLoadingMoreMessages(false);
+    }, 500);
   };
 
   const updateMessageStatus = useCallback(
@@ -469,6 +674,150 @@ export function ChatWidget() {
     setIsPreviewMode(false);
   }, [adjustTextareaHeight, selectedFiles]);
 
+  const handleCopyMessage = (message: string) => {
+    navigator.clipboard
+      .writeText(message)
+      .then(() => {
+        toast.success("Copied to clipboard");
+      })
+      .catch(() => {
+        toast.error("Failed to copy to clipboard");
+      });
+  };
+
+  const handleFileButtonClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    const newFiles: FilePreview[] = Array.from(files).map((file) => {
+      let type = "file";
+      if (file.type.startsWith("image/")) {
+        type = "image";
+      } else if (file.type === "application/json") {
+        type = "json";
+      } else if (
+        file.type === "text/plain" ||
+        file.type === "text/markdown" ||
+        file.type.includes("document")
+      ) {
+        type = "document";
+      }
+
+      return {
+        file,
+        previewUrl: URL.createObjectURL(file),
+        type,
+      };
+    });
+
+    setSelectedFiles((prev) => [...prev, ...newFiles]);
+    setIsPreviewMode(true);
+
+    // Reset the file input value to allow re-selection of the same file
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setSelectedFiles((prev) => {
+      const newFiles = [...prev];
+      if (prev[index].previewUrl) {
+        URL.revokeObjectURL(prev[index].previewUrl);
+      }
+      newFiles.splice(index, 1);
+      return newFiles;
+    });
+
+    if (selectedFiles.length === 1) {
+      setIsPreviewMode(false);
+    }
+  };
+
+  const renderFilePreview = () => {
+    return (
+      <div
+        className={cn(
+          "flex gap-2 mt-1 w-full pt-1",
+          selectedFiles.length > 0 && "overflow-x-auto pb-0 max-w-full"
+        )}
+      >
+        {selectedFiles.slice(0, 5).map((file, index) => (
+          <div
+            key={file.previewUrl}
+            className="group relative bg-white dark:bg-card p-2 px-2.5 rounded-md flex items-center gap-2 flex-shrink-0"
+          >
+            {file.type === "image" ? (
+              <img
+                src={file.previewUrl}
+                alt={file.file.name}
+                className="w-7 h-7 object-cover rounded"
+              />
+            ) : file.type === "json" ? (
+              <FileJson className="w-7 h-7 text-blue-500" />
+            ) : file.type === "document" ? (
+              <FileText className="w-7 h-7 text-blue-500" />
+            ) : (
+              <File className="w-7 h-7 text-blue-500" />
+            )}
+            <span className="text-sm max-w-[120px] truncate">
+              {file.file.name}
+            </span>
+            <button
+              onClick={() => removeFile(index)}
+              className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-0.5"
+            >
+              <XIcon className="w-3 h-3" />
+            </button>
+          </div>
+        ))}
+        {selectedFiles.length > 5 && (
+          <div className="flex-shrink-0 bg-slate-100 dark:bg-slate-800 p-2 rounded-md flex items-center">
+            <span className="text-xs">+{selectedFiles.length - 5} more</span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Create memoized MessageList component to prevent unnecessary re-renders
+  const messageList = useMemo(() => {
+    return (
+      <MessageList
+        messages={displayedMessages}
+        pendingMessages={pendingMessages}
+        messagesEndRef={messagesEndRef}
+        isFullscreen={isFullscreen}
+        isTyping={isTyping}
+        handleCopyMessage={handleCopyMessage}
+        loadingMoreMessages={loadingMoreMessages}
+        hasMoreMessages={hasMoreMessages}
+        totalMessagesCount={messages.length}
+        displayedMessagesCount={displayedMessages.length}
+      />
+    );
+  }, [
+    displayedMessages,
+    pendingMessages,
+    isFullscreen,
+    isTyping,
+    loadingMoreMessages,
+    hasMoreMessages,
+    messages,
+    displayedMessages.length,
+  ]);
+
+  // Add new message to messages array
+  const addMessage = (message: Message) => {
+    setMessages((prev) => [...prev, message]);
+    // When adding new messages, we want to auto-scroll to bottom
+    setShouldScrollToBottom(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const token = localStorage.getItem("token");
@@ -492,7 +841,7 @@ export function ChatWidget() {
       status: "sending",
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    addMessage(userMessage);
     setPendingMessages((prev) => new Set(prev).add(tempId));
     resetTextarea(); // This now clears both the textarea and file attachments
     setIsTyping(true);
@@ -527,7 +876,7 @@ export function ChatWidget() {
           status: "sent",
         };
 
-        setMessages((prev) => [...prev, aiMessage]);
+        addMessage(aiMessage);
       } else {
         throw new Error("Invalid response from server");
       }
@@ -545,171 +894,13 @@ export function ChatWidget() {
     }
   };
 
-  const handleCopyMessage = (message: string) => {
-    navigator.clipboard
-      .writeText(message)
-      .then(() => {
-        toast.success("Message copied to clipboard");
-      })
-      .catch((error) => {
-        console.error("Failed to copy message:", error);
-        toast.error("Failed to copy message");
-      });
-  };
-
-  const handleFileButtonClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files && files.length > 0) {
-      const newFiles: FilePreview[] = [];
-
-      // Limit to 5 files
-      const filesToProcess = Array.from(files).slice(0, 5);
-
-      filesToProcess.forEach((file) => {
-        // Check file type
-        const fileType = file.type.split("/")[0];
-        if (fileType === "image") {
-          const previewUrl = URL.createObjectURL(file);
-          newFiles.push({
-            file,
-            previewUrl,
-            type: "image",
-          });
-        } else {
-          // For non-image files
-          newFiles.push({
-            file,
-            previewUrl: "",
-            type: "document",
-          });
-        }
-      });
-
-      setSelectedFiles([...selectedFiles, ...newFiles].slice(0, 5));
-      setIsPreviewMode(true);
-      e.target.value = ""; // Clear the input
-    }
-  };
-
-  const removeFile = (index: number) => {
-    const newFiles = [...selectedFiles];
-    if (newFiles[index].previewUrl) {
-      URL.revokeObjectURL(newFiles[index].previewUrl);
-    }
-    newFiles.splice(index, 1);
-    setSelectedFiles(newFiles);
-    if (newFiles.length === 0) {
-      setIsPreviewMode(false);
-    }
-  };
-
-  const renderFilePreview = () => {
-    if (selectedFiles.length === 0) return null;
-
-    return (
-      <div className="w-full pt-1">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          {selectedFiles.map((file, index) => {
-            // Determine file type and icon
-            let FileIcon = FileText;
-            let fileType = "FILE";
-            let iconColor = "text-slate-100";
-
-            const extension = file.file.name.split(".").pop()?.toLowerCase();
-
-            if (file.type === "image") {
-              FileIcon = FileImage;
-              fileType = "IMG";
-              iconColor = "text-slate-100";
-            } else if (extension === "pdf") {
-              FileIcon = FileText;
-              fileType = "PDF";
-              iconColor = "text-slate-100";
-            } else if (extension === "json") {
-              FileIcon = FileJson;
-              fileType = "JSON";
-              iconColor = "text-slate-100";
-            } else if (["doc", "docx"].includes(extension || "")) {
-              FileIcon = FileText;
-              fileType = "DOC";
-              iconColor = "text-slate-100";
-            } else if (["xls", "xlsx"].includes(extension || "")) {
-              FileIcon = FileText;
-              fileType = "XLS";
-              iconColor = "text-slate-100";
-            } else if (extension === "txt") {
-              FileIcon = FileText;
-              fileType = "TXT";
-              iconColor = "text-slate-100";
-            } else {
-              FileIcon = File;
-            }
-
-            return (
-              <div
-                key={index}
-                className="relative flex-shrink-0 rounded-md overflow-hidden bg-slate-700 dark:bg-slate-800 w-[230px] max-w-full"
-              >
-                <div className="flex items-stretch">
-                  <div className="w-14 h-14 flex items-center justify-center bg-slate-600">
-                    {file.type === "image" && file.previewUrl ? (
-                      <img
-                        src={file.previewUrl}
-                        alt=""
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <FileIcon className={`w-7 h-7 ${iconColor}`} />
-                    )}
-                  </div>
-                  <div className="flex flex-col justify-center px-2 py-2 flex-1 min-w-0">
-                    <div className="text-sm font-medium text-white truncate">
-                      {file.file.name}
-                    </div>
-                    <div className="text-xs text-slate-300">{fileType}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => removeFile(index)}
-                    className="self-start p-1 m-1 rounded-full bg-slate-600 hover:bg-slate-500"
-                  >
-                    <XIcon className="w-3 h-3 text-white" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  };
-
-  // Memoize the messageList to prevent unnecessary re-renders
-  const messageList = useMemo(
-    () => (
-      <MessageList
-        messages={messages}
-        pendingMessages={pendingMessages}
-        messagesEndRef={messagesEndRef}
-        isFullscreen={isFullscreen}
-        isTyping={isTyping}
-        handleCopyMessage={handleCopyMessage}
-      />
-    ),
-    [messages, pendingMessages, isFullscreen, isTyping]
-  );
-
   if (!isOpen) {
     return (
       <button
         id="chat-widget"
-        onClick={() => setIsOpen(true)}
+        onClick={handleOpen}
         className={cn(
-          "fixed bottom-4 right-4 w-14 h-14 sm:w-16 sm:h-16",
+          "fixed bottom-4 right-4 w-14 h-14 sm:w-15 sm:h-15",
           "bg-blue-500 hover:bg-blue-600 transition-all duration-500",
           "flex items-center justify-center shadow-lg cursor-pointer",
           "rounded-full hover:scale-110 z-50"
@@ -738,7 +929,6 @@ export function ChatWidget() {
           "animate-in fade-in-0 slide-in-from-bottom-4 duration-500"
         )}
       >
-        {/* Header */}
         <div
           className={cn(
             "flex items-center justify-between p-4 border-b",
@@ -803,7 +993,7 @@ export function ChatWidget() {
                 <button
                   onClick={() => {
                     setIsFullscreen(false);
-                    setIsOpen(false);
+                    handleClose();
                   }}
                   className="p-1 hover:bg-muted-foreground/5 rounded-sm transition-colors"
                 >

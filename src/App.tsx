@@ -20,6 +20,50 @@ import Joyride, { CallBackProps } from "react-joyride";
 import { useLocation } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
+// Lazy load the ZendeskChat component with error boundary
+// import { ZendeskChat } from "./components/ZendeskChat";
+
+// Simple wrapper to handle Zendesk errors
+// function ZendeskWrapper({ isDarkMode }: { isDarkMode: boolean }) {
+//   const [hasError, setHasError] = useState(false);
+
+//   useEffect(() => {
+//     // Set a cleanup function in case of errors
+//     const handleError = () => {
+//       setHasError(true);
+//       // Force remove zendesk scripts if there's an error
+//       const zendeskScripts = document.querySelectorAll(
+//         'script[id="ze-snippet"]'
+//       );
+//       zendeskScripts.forEach((script) => {
+//         document.body.removeChild(script);
+//       });
+//     };
+
+//     window.addEventListener("error", handleError);
+//     return () => window.removeEventListener("error", handleError);
+//   }, []);
+
+//   if (hasError) {
+//     return null;
+//   }
+
+//   try {
+//     return (
+//       <ZendeskChat
+//         position="left"
+//         offsetBottom={20}
+//         offsetSide={20}
+//         theme={isDarkMode ? "dark" : "light"}
+//         primaryColor="#3B82F6"
+//       />
+//     );
+//   } catch (e) {
+//     console.error("Error rendering Zendesk:", e);
+//     return null;
+//   }
+// }
+
 function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
@@ -202,6 +246,7 @@ function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
         </div>
       </div>
       <Toaster position="top-center" richColors />
+      {/* {isAuthenticated && <ZendeskWrapper isDarkMode={isDarkMode} />} */}
     </>
   );
 }

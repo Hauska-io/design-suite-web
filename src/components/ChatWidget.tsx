@@ -483,12 +483,12 @@ export function ChatWidget() {
                         <div className="relative max-w-full">
                           <div
                             className={cn(
-                              "rounded-2xl px-4 py-2",
+                              "rounded-2xl px-4 pb-2 pt-1",
                               isPending
-                                ? "bg-blue-500/70"
+                                ? "bg-black/20"
                                 : isError
                                 ? "bg-red-500"
-                                : "bg-black/15",
+                                : "bg-black/90 dark:bg-black/20",
                               "text-white rounded-br-sm max-w-full break-words",
                               isPending && "animate-pulse"
                             )}
@@ -496,8 +496,9 @@ export function ChatWidget() {
                             <MarkdownMessage
                               content={message.query_message}
                               className="text-white"
+                              fromUser={true}
                             />
-                            <span className="text-xs opacity-70 mt-1 block">
+                            <span className="text-xs text-end opacity-70 block mb-1 -mt-1">
                               {isPending && " • Sending..."}
                               {isError && " • Failed to send"}
                             </span>
@@ -565,6 +566,7 @@ export function ChatWidget() {
                           >
                             <MarkdownMessage
                               content={message.response_message}
+                              fromUser={false}
                             />
                           </div>
                         </div>

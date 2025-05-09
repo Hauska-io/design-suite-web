@@ -12,9 +12,14 @@ import rehypeSanitize from "rehype-sanitize";
 interface MarkdownMessageProps {
   content: string;
   className?: string;
+  fromUser?: boolean;
 }
 
-export function MarkdownMessage({ content, className }: MarkdownMessageProps) {
+export function MarkdownMessage({
+  content,
+  className,
+  fromUser,
+}: MarkdownMessageProps) {
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const handleCopyCode = (code: string) => {
@@ -33,7 +38,7 @@ export function MarkdownMessage({ content, className }: MarkdownMessageProps) {
           <div className="relative group max-w-full">
             <button
               onClick={() => handleCopyCode(code)}
-              className="absolute right-2 top-2 p-1 rounded-sm bg-slate-700/50 hover:bg-slate-700/70 opacity-0 group-hover:opacity-100 transition-opacity"
+              className="absolute -right-1 top-0 p-1.5 rounded-sm bg-slate-700/50 hover:bg-slate-700/70 opacity-0 group-hover:opacity-100 transition-opacity"
               title="Copy code"
             >
               {copiedCode === code ? (
@@ -74,13 +79,30 @@ export function MarkdownMessage({ content, className }: MarkdownMessageProps) {
       );
     },
     ul({ children }) {
-      return <ul className="list-disc pl-6 my-3 space-y-2">{children}</ul>;
+      return (
+        <ul className="list-disc pl-4 my-3 space-y-2 marker:text-black dark:marker:text-white">
+          {children}
+        </ul>
+      );
     },
     ol({ children }) {
-      return <ol className="list-decimal pl-6 my-3 space-y-2">{children}</ol>;
+      return (
+        <ol className="list-decimal pl-6 my-3 space-y-2 marker:text-black dark:marker:text-white">
+          {children}
+        </ol>
+      );
     },
     li({ children }) {
-      return <li className="my-1">{children}</li>;
+      return (
+        <li className="my-1 flex items-start">
+          <span
+            className={` mr-2 h-[5px] w-[5px] rounded-full mt-3 ${
+              fromUser ? "bg-white" : "bg-black dark:bg-white"
+            }`}
+          />
+          <span className="flex-1">{children}</span>
+        </li>
+      );
     },
     p({ children }) {
       return <p className="mb-4 last:mb-2">{children}</p>;
@@ -145,7 +167,7 @@ export function MarkdownMessage({ content, className }: MarkdownMessageProps) {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-blue-600 dark:text-blue-400 hover:underline"
+          className="text-blue-500 dark:text-blue-400 hover:underline"
         >
           {children}
         </a>
@@ -157,6 +179,8 @@ export function MarkdownMessage({ content, className }: MarkdownMessageProps) {
     <div
       className={cn(
         "prose dark:prose-invert max-w-none prose-p:my-2 prose-headings:mt-4 prose-headings:mb-2 px-1",
+        fromUser &&
+          "text-white prose-headings:text-white prose-p:text-white prose-li:text-white prose-strong:text-white prose-em:text-white",
         className
       )}
     >

@@ -488,7 +488,7 @@ export function ChatWidget() {
                                 ? "bg-black/20"
                                 : isError
                                 ? "bg-red-500"
-                                : "bg-black/90 dark:bg-black/20",
+                                : "bg-gray-900 dark:bg-black/20",
                               "text-white rounded-br-sm max-w-full break-words",
                               isPending && "animate-pulse"
                             )}

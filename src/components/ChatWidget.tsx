@@ -90,7 +90,7 @@ const ChatInput = memo(
         <div className={cn("relative", isFullscreen && "max-w-4xl mx-auto")}>
           <div className="flex flex-col gap-2 items-center bg-slate-100 dark:bg-black/15 rounded-2xl px-2 sm:px-3 py-2">
             {renderFilePreview()}
-            <div className="w-full h-fit p-1 sm:p-2 pb-0">
+            <div className="w-full h-fit p-1 sm:pt-1.5 pb-0">
               <textarea
                 ref={textareaRef}
                 value={inputValue}
@@ -171,7 +171,9 @@ const MessageList = memo(
     displayedMessagesCount: number;
   }) => {
     return (
-      <div className={cn("space-y-4", isFullscreen && "max-w-4xl mx-auto")}>
+      <div
+        className={cn("space-y-4 px-2", isFullscreen && "max-w-4xl mx-auto")}
+      >
         {loadingMoreMessages && (
           <div className="flex justify-center py-2">
             <div className="flex flex-col items-center gap-1">
@@ -743,7 +745,9 @@ export function ChatWidget() {
       <div
         className={cn(
           "flex gap-2 mt-1 w-full pt-1",
-          selectedFiles.length > 0 && "overflow-x-auto pb-0 max-w-full"
+          selectedFiles.length > 0
+            ? "overflow-x-auto pb-0 max-w-full"
+            : "hidden"
         )}
       >
         {selectedFiles.slice(0, 5).map((file, index) => (
@@ -900,17 +904,13 @@ export function ChatWidget() {
         id="chat-widget"
         onClick={handleOpen}
         className={cn(
-          "fixed bottom-4 right-4 w-14 h-14 sm:w-15 sm:h-15",
+          "fixed bottom-[5.75rem] right-4 w-16 h-16",
           "bg-blue-500 hover:bg-blue-600 transition-all duration-500",
           "flex items-center justify-center shadow-lg cursor-pointer",
           "rounded-full hover:scale-110 z-50"
         )}
       >
-        <img
-          src="/hauska-white.svg"
-          alt="Chat"
-          className="w-7 h-7 sm:w-9 sm:h-9"
-        />
+        <img src="/hauska-white.svg" alt="Chat" className="w-9 h-9" />
       </button>
     );
   }
@@ -921,8 +921,8 @@ export function ChatWidget() {
         className={cn(
           isFullscreen
             ? "fixed inset-4 md:inset-8 w-auto h-auto"
-            : "fixed bottom-4 right-4 w-[92vw] sm:w-[450px] max-h-[85vh] min-h-[96%] md:min-h-[600px]",
-          "bg-white dark:bg-card border rounded-lg shadow-xl",
+            : "fixed max-h-[100vh] w-full z-50 md:bottom-24 md:right-4 md:max-w-[92vw] sm:w-[450px] md:max-h-[85vh] min-h-[96%] md:min-h-[600px]",
+          "bg-white dark:bg-card border md:rounded-lg shadow-xl",
           "flex flex-col z-50",
           "transition-all duration-500 ease-in-out transform",
           isFullscreen ? "scale-100" : "scale-100",

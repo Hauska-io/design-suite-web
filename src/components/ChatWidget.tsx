@@ -11,6 +11,7 @@ import {
   FileText,
   FileJson,
   File,
+  AlertCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { chatService } from "@/api/chat";
@@ -26,10 +27,76 @@ import {
 } from "./ui/tooltip";
 import { RiResetLeftLine } from "react-icons/ri";
 
+type DeleteMessageFunction = (
+  messageId: string,
+  messageRole: string
+) => Promise<void>;
+
+interface ConfirmationModalProps {
+  isOpen: boolean;
+  title: string;
+  message: string;
+  confirmText: string;
+  cancelText: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  isLoading?: boolean;
+}
+
+const ConfirmationModal = ({
+  isOpen,
+  title,
+  message,
+  confirmText,
+  cancelText,
+  onConfirm,
+  onCancel,
+  isLoading = false,
+}: ConfirmationModalProps) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-in fade-in-0">
+      <div
+        className="bg-white dark:bg-card max-w-md w-full rounded-lg shadow-lg overflow-hidden animate-in zoom-in-90"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="p-5">
+          <div className="flex items-center gap-3 mb-3">
+            <AlertCircle className="h-6 w-6 text-yellow-500" />
+            <h3 className="text-lg font-semibold">{title}</h3>
+          </div>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mb-5">
+            {message}
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={onCancel}
+              disabled={isLoading}
+              className="px-4 py-2 text-sm rounded-md border border-slate-300 hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800 transition-colors"
+            >
+              {cancelText}
+            </button>
+            <button
+              onClick={onConfirm}
+              disabled={isLoading}
+              className="px-4 py-2 text-sm rounded-md bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center gap-2"
+            >
+              {isLoading && (
+                <div className="h-4 w-4 border-2 border-white/30 border-t-white animate-spin rounded-full"></div>
+              )}
+              {confirmText}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 interface Message extends ApiMessage {
   timestamp: string;
   status?: "sending" | "sent" | "error";
-  tempId?: string;
 }
 
 interface FilePreview {
@@ -38,7 +105,6 @@ interface FilePreview {
   type: string;
 }
 
-// Define proper types for the components
 interface ChatInputProps {
   inputValue: string;
   setInputValue: (value: string) => void;
@@ -65,9 +131,9 @@ interface MessageListProps {
   hasMoreMessages: boolean;
   totalMessagesCount: number;
   displayedMessagesCount: number;
+  handleDeleteMessage: DeleteMessageFunction;
 }
 
-// Create a separate TextInput component
 const ChatInput = memo(
   ({
     inputValue,
@@ -150,7 +216,6 @@ const ChatInput = memo(
 );
 ChatInput.displayName = "ChatInput";
 
-// Create a separate MessageList component
 const MessageList = memo(
   ({
     messages,
@@ -159,6 +224,7 @@ const MessageList = memo(
     isFullscreen,
     isTyping,
     handleCopyMessage,
+    handleDeleteMessage,
     loadingMoreMessages,
     hasMoreMessages,
     totalMessagesCount,
@@ -166,6 +232,7 @@ const MessageList = memo(
   }: MessageListProps & {
     isTyping: boolean;
     handleCopyMessage: (message: string) => void;
+    handleDeleteMessage: DeleteMessageFunction;
     hasMoreMessages: boolean;
     totalMessagesCount: number;
     displayedMessagesCount: number;
@@ -229,12 +296,19 @@ const MessageList = memo(
               new Date(b.created_at).getTime()
           )
           .map((message) => {
-            const isPending =
-              message.tempId && pendingMessages.has(message.tempId);
+            const isPending = pendingMessages.has(message.id);
             const isError = message.status === "error";
 
+            console.log(
+              `Rendering message: ID=${message.id}, Role=${message.role}`
+            );
+
             return (
-              <div key={message.id || message.tempId}>
+              <div
+                key={message.id}
+                data-id={message.id}
+                data-role={message.role}
+              >
                 {message.query_message && (
                   <div
                     className={cn(
@@ -269,27 +343,7 @@ const MessageList = memo(
                       <span className="text-[10px] sm:text-xs opacity-35 block text-end mr-1 sm:mr-2">
                         {message.timestamp}
                       </span>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            onClick={() =>
-                              toast.warning(
-                                "Delete message not implemented yet"
-                              )
-                            }
-                            className="p-1 sm:p-1.5 rounded-sm bg-transparent hover:dark:bg-slate-700"
-                            aria-label="Delete message"
-                          >
-                            <Trash2 className="w-3 h-3 sm:w-4 sm:h-4 opacity-50" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent
-                          className="w-auto px-3 py-1.5"
-                          side="bottom"
-                        >
-                          Delete Response
-                        </TooltipContent>
-                      </Tooltip>
+
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <button
@@ -307,9 +361,41 @@ const MessageList = memo(
                           className="w-auto px-3 py-1.5"
                           side="bottom"
                         >
-                          Copy Response
+                          Copy Message
                         </TooltipContent>
                       </Tooltip>
+
+                      {message.role === "user" && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              onClick={() => {
+                                if (message.id) {
+                                  console.log(
+                                    `Delete button clicked for message ID: ${message.id}, role: ${message.role}`
+                                  );
+                                  handleDeleteMessage(message.id, message.role);
+                                } else {
+                                  console.warn(
+                                    "No message.id available for deletion"
+                                  );
+                                }
+                              }}
+                              className="p-1 sm:p-1.5 rounded-sm bg-transparent hover:dark:bg-slate-700"
+                              aria-label="Delete message"
+                              data-messageid={message.id}
+                            >
+                              <Trash2 className="w-3 h-3 sm:w-4 sm:h-4 opacity-50" />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent
+                            className="w-auto px-3 py-1.5"
+                            side="bottom"
+                          >
+                            Delete Message
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
                     </div>
                   </div>
                 )}
@@ -353,27 +439,7 @@ const MessageList = memo(
                           Copy Response
                         </TooltipContent>
                       </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            onClick={() =>
-                              toast.warning(
-                                "Delete response not implemented yet"
-                              )
-                            }
-                            className="p-1 sm:p-1.5 rounded-sm bg-transparent hover:dark:bg-slate-700"
-                            aria-label="Copy message"
-                          >
-                            <Trash2 className="w-3 h-3 sm:w-4 sm:h-4 opacity-50" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent
-                          className="w-auto px-3 py-1.5"
-                          side="bottom"
-                        >
-                          Delete Response
-                        </TooltipContent>
-                      </Tooltip>
+
                       <span className="text-[10px] sm:text-xs opacity-35 block text-start ml-1 sm:ml-2">
                         {message.timestamp}
                       </span>
@@ -419,27 +485,30 @@ export function ChatWidget() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [selectedFiles, setSelectedFiles] = useState<FilePreview[]>([]);
   const [, setIsPreviewMode] = useState(false);
-  // Track if this is first load or a reopen
   const [isFirstOpen, setIsFirstOpen] = useState(true);
-  // Store scroll position
   const [storedScrollPosition, setStoredScrollPosition] = useState(0);
 
-  // Pagination states
+  const [showClearModal, setShowClearModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletingMessageId, setDeletingMessageId] = useState<string | null>(
+    null
+  );
+  const [deletingMessageRole, setDeletingMessageRole] = useState<string | null>(
+    null
+  );
+  const [isConfirmLoading, setIsConfirmLoading] = useState(false);
+
   const [page, setPage] = useState(1);
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [loadingMoreMessages, setLoadingMoreMessages] = useState(false);
-  // Using 10 messages per page for optimal performance
   const messagesPerPage = 10;
 
-  // Flag to prevent auto-scroll when loading older messages
   const [shouldScrollToBottom, setShouldScrollToBottom] = useState(true);
 
   const scrollToBottom = () => {
     if (shouldScrollToBottom && messagesEndRef.current) {
-      // First scroll attempt
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
 
-      // Additional scrolls with timeouts to ensure it reaches the bottom
       setTimeout(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
       }, 100);
@@ -450,28 +519,23 @@ export function ChatWidget() {
     }
   };
 
-  // Save scroll position when closing the chat
   const handleClose = () => {
-    // Save current scroll position before closing
     if (messagesContainerRef.current) {
       setStoredScrollPosition(messagesContainerRef.current.scrollTop);
     }
     setIsOpen(false);
   };
 
-  // Handle opening the chat
   const handleOpen = () => {
     setIsOpen(true);
-    // Mark that the chat has been opened at least once
     if (isFirstOpen) {
       setIsFirstOpen(false);
-      setShouldScrollToBottom(true); // Scroll to bottom on first open
+      setShouldScrollToBottom(true);
     } else {
-      setShouldScrollToBottom(false); // Don't auto-scroll on reopen
+      setShouldScrollToBottom(false);
     }
   };
 
-  // Restore scroll position after reopening
   useEffect(() => {
     if (
       isOpen &&
@@ -479,7 +543,6 @@ export function ChatWidget() {
       messagesContainerRef.current &&
       storedScrollPosition > 0
     ) {
-      // Small timeout to ensure the messages are rendered
       setTimeout(() => {
         if (messagesContainerRef.current) {
           messagesContainerRef.current.scrollTop = storedScrollPosition;
@@ -495,40 +558,32 @@ export function ChatWidget() {
   }, [isOpen, isAuthenticated]);
 
   useEffect(() => {
-    // Auto-scroll to bottom when new messages are added
-    // But only if this is the first open or we're actively chatting
     if (isOpen && displayedMessages.length > 0 && shouldScrollToBottom) {
       scrollToBottom();
     }
   }, [displayedMessages, isOpen]);
 
-  // Also scroll to bottom when chat is initially opened
   useEffect(() => {
     if (isOpen && isFirstOpen) {
       scrollToBottom();
     }
   }, [isOpen, isFirstOpen]);
 
-  // Set up scroll listener to detect when user scrolls to top
   useEffect(() => {
     const container = messagesContainerRef.current;
     if (!container) return;
 
     const handleScroll = () => {
-      // If user scrolls near the top (with a small threshold)
       if (
         container.scrollTop < 100 &&
         hasMoreMessages &&
         !loadingMoreMessages
       ) {
-        // Record the scroll position and scroll height before loading more messages
         const scrollHeightBeforeLoad = container.scrollHeight;
         const scrollPositionBeforeLoad = container.scrollTop;
 
-        // Load more messages
         loadMoreMessages();
 
-        // After loading more messages, maintain the relative scroll position
         const repositionScroll = () => {
           if (container) {
             const newScrollHeight = container.scrollHeight;
@@ -537,7 +592,6 @@ export function ChatWidget() {
           }
         };
 
-        // Use MutationObserver to detect when messages are added
         const observer = new MutationObserver(() => {
           repositionScroll();
           observer.disconnect();
@@ -545,7 +599,6 @@ export function ChatWidget() {
 
         observer.observe(container, { childList: true, subtree: true });
 
-        // Fallback in case MutationObserver doesn't fire
         setTimeout(repositionScroll, 300);
       }
     };
@@ -556,7 +609,6 @@ export function ChatWidget() {
     };
   }, [messagesContainerRef, hasMoreMessages, loadingMoreMessages]);
 
-  // Update displayed messages when messages change or pagination happens
   useEffect(() => {
     if (messages.length === 0) {
       setDisplayedMessages([]);
@@ -564,20 +616,15 @@ export function ChatWidget() {
       return;
     }
 
-    // Sort messages by creation time for proper chronological display (oldest first)
     const sortedMessages = [...messages].sort(
       (a, b) =>
         new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
 
-    // Calculate if we have more messages to load
     const totalMessages = sortedMessages.length;
     const totalDisplayed = page * messagesPerPage;
     setHasMoreMessages(totalMessages > totalDisplayed);
 
-    // Get the messages for the current display
-    // For pagination, we want to show the most recent messages first (at the bottom)
-    // So we get the last 'page * messagesPerPage' messages
     const startIndex = Math.max(0, totalMessages - totalDisplayed);
     const messagesToDisplay = sortedMessages.slice(startIndex);
 
@@ -593,6 +640,8 @@ export function ChatWidget() {
       const response = await chatService.listMessages(token);
 
       if (response?.data?.chats) {
+        console.log("Messages from server:", response.data.chats);
+
         const formattedMessages = response.data.chats.map((msg) => ({
           ...msg,
           timestamp: new Date(msg.created_at).toLocaleTimeString([], {
@@ -603,9 +652,8 @@ export function ChatWidget() {
         }));
 
         setMessages(formattedMessages);
-        setPage(1); // Reset to page 1 when loading all messages
+        setPage(1);
 
-        // Only auto-scroll on first open, not on reopen
         setShouldScrollToBottom(isFirstOpen);
       }
       setLoadingMoreMessages(false);
@@ -617,14 +665,11 @@ export function ChatWidget() {
   };
 
   const loadMoreMessages = () => {
-    // Only load more if we have more messages to show
     if (!hasMoreMessages) return;
 
     setLoadingMoreMessages(true);
-    // Disable auto-scrolling when loading older messages
     setShouldScrollToBottom(false);
 
-    // Simulate loading delay for better UX
     setTimeout(() => {
       setPage((prevPage) => prevPage + 1);
       setLoadingMoreMessages(false);
@@ -632,41 +677,36 @@ export function ChatWidget() {
   };
 
   const updateMessageStatus = useCallback(
-    (tempId: string, status: Message["status"]) => {
+    (messageId: string, status: Message["status"]) => {
       setMessages((prevMessages) =>
         prevMessages.map((msg) =>
-          msg.tempId === tempId ? { ...msg, status } : msg
+          msg.id === messageId ? { ...msg, status } : msg
         )
       );
     },
     []
   );
 
-  // Function to adjust textarea height
   const adjustTextareaHeight = useCallback(
     (target: HTMLTextAreaElement | null, reset = false) => {
       if (!target) return;
 
       if (reset) {
-        // Reset to default height
         target.style.height = "26px";
         return;
       }
 
-      // Adjust height based on content
       target.style.height = "";
-      const newHeight = Math.min(target.scrollHeight, 15 * 24); // 15 lines max
+      const newHeight = Math.min(target.scrollHeight, 15 * 24);
       target.style.height = `${newHeight}px`;
     },
     []
   );
 
-  // Function to reset textarea and clear file attachments
   const resetTextarea = useCallback(() => {
     setInputValue("");
     adjustTextareaHeight(textareaRef.current, true);
 
-    // Clear file attachments
     selectedFiles.forEach((file) => {
       if (file.previewUrl) {
         URL.revokeObjectURL(file.previewUrl);
@@ -719,7 +759,6 @@ export function ChatWidget() {
     setSelectedFiles((prev) => [...prev, ...newFiles]);
     setIsPreviewMode(true);
 
-    // Reset the file input value to allow re-selection of the same file
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -788,7 +827,121 @@ export function ChatWidget() {
     );
   };
 
-  // Create memoized MessageList component to prevent unnecessary re-renders
+  const clearMessages = async () => {
+    setShowClearModal(true);
+  };
+
+  const handleClearConfirm = async () => {
+    try {
+      setIsConfirmLoading(true);
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setShowClearModal(false);
+        setIsConfirmLoading(false);
+        return;
+      }
+
+      console.log("Calling clear messages API");
+      const response = await chatService.clearMessages(token);
+
+      console.log("Clear messages API response:", response);
+
+      if (response.status === "success") {
+        console.log("Successfully cleared all messages");
+        setMessages([]);
+        setDisplayedMessages([]);
+        toast.success("Chat history cleared");
+      } else {
+        console.error("Error from clear messages API:", response.message);
+        toast.error(response.message || "Failed to clear messages");
+      }
+    } catch (error) {
+      console.error("Failed to clear messages:", error);
+      toast.error("Failed to clear messages");
+    } finally {
+      setShowClearModal(false);
+      setIsConfirmLoading(false);
+    }
+  };
+
+  const deleteMessage: DeleteMessageFunction = async (
+    messageId,
+    messageRole
+  ) => {
+    if (messageRole !== "user") {
+      console.log(
+        `Delete not allowed for non-user message: ${messageId}, role: ${messageRole}`
+      );
+      toast.info("Only user messages can be deleted");
+      return;
+    }
+
+    setDeletingMessageId(messageId);
+    setDeletingMessageRole(messageRole);
+    setShowDeleteModal(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    try {
+      setIsConfirmLoading(true);
+
+      if (!deletingMessageId || !deletingMessageRole) {
+        setShowDeleteModal(false);
+        setIsConfirmLoading(false);
+        return;
+      }
+
+      const messageId = deletingMessageId;
+      const messageRole = deletingMessageRole;
+
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setShowDeleteModal(false);
+        setIsConfirmLoading(false);
+        return;
+      }
+
+      console.log(`Deleting user message with ID: ${messageId}`);
+
+      if (messageId.startsWith("client-")) {
+        console.log(`Client-generated ID, skipping API call: ${messageId}`);
+        setMessages((prevMessages) =>
+          prevMessages.filter((msg) => msg.id !== messageId)
+        );
+        toast.success("Message deleted");
+        setShowDeleteModal(false);
+        setIsConfirmLoading(false);
+        return;
+      }
+
+      console.log(`Calling API to delete message: ${messageId}`);
+      const response = await chatService.deleteMessage(messageId, token);
+
+      if (response.status === "success") {
+        console.log(`Successfully deleted message from server: ${messageId}`);
+        setMessages((prevMessages) =>
+          prevMessages.filter((msg) => msg.id !== messageId)
+        );
+        toast.success("Message deleted");
+      } else {
+        console.error(`API error: ${response.message}`);
+        toast.error(response.message || "Failed to delete message");
+      }
+    } catch (error) {
+      console.error(`Error in delete API call:`, error);
+      toast.error(
+        `Failed to delete message: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
+    } finally {
+      setShowDeleteModal(false);
+      setIsConfirmLoading(false);
+      setDeletingMessageId(null);
+      setDeletingMessageRole(null);
+    }
+  };
+
   const messageList = useMemo(() => {
     return (
       <MessageList
@@ -798,6 +951,7 @@ export function ChatWidget() {
         isFullscreen={isFullscreen}
         isTyping={isTyping}
         handleCopyMessage={handleCopyMessage}
+        handleDeleteMessage={deleteMessage}
         loadingMoreMessages={loadingMoreMessages}
         hasMoreMessages={hasMoreMessages}
         totalMessagesCount={messages.length}
@@ -809,16 +963,16 @@ export function ChatWidget() {
     pendingMessages,
     isFullscreen,
     isTyping,
+    handleCopyMessage,
+    deleteMessage,
     loadingMoreMessages,
     hasMoreMessages,
     messages,
     displayedMessages.length,
   ]);
 
-  // Add new message to messages array
   const addMessage = (message: Message) => {
     setMessages((prev) => [...prev, message]);
-    // When adding new messages, we want to auto-scroll to bottom
     setShouldScrollToBottom(true);
   };
 
@@ -827,16 +981,13 @@ export function ChatWidget() {
     const token = localStorage.getItem("token");
     if ((!inputValue.trim() && selectedFiles.length === 0) || !token) return;
 
-    const tempId = Date.now().toString();
     const timestamp = new Date().toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
     });
 
-    // Add user message with pending status
     const userMessage: Message = {
-      id: tempId,
-      tempId,
+      id: `client-user-${Date.now()}`,
       query_message: inputValue,
       role: "user",
       created_at: new Date().toISOString(),
@@ -846,27 +997,25 @@ export function ChatWidget() {
     };
 
     addMessage(userMessage);
-    setPendingMessages((prev) => new Set(prev).add(tempId));
-    resetTextarea(); // This now clears both the textarea and file attachments
+    setPendingMessages((prev) => new Set(prev).add(userMessage.id));
+    resetTextarea();
     setIsTyping(true);
 
     try {
-      // Currently the API may not support file uploads, so we'll just send the message
-      // In a real implementation, you would include the files in the API call
       const response = await chatService.sendMessage(inputValue, token);
 
-      // Update user message status to sent
-      updateMessageStatus(tempId, "sent");
+      updateMessageStatus(userMessage.id, "sent");
       setPendingMessages((prev) => {
         const newSet = new Set(prev);
-        newSet.delete(tempId);
+        newSet.delete(userMessage.id);
         return newSet;
       });
 
-      // Add AI response if it exists
       if (response && response.data) {
+        console.log("API response:", response.data);
+
         const aiMessage: Message = {
-          id: Date.now().toString(),
+          id: `client-assistant-${Date.now()}`,
           query_message: "",
           response_message:
             response.data.response || "Sorry, I couldn't process your request.",
@@ -886,10 +1035,10 @@ export function ChatWidget() {
       }
     } catch (error) {
       console.error("Failed to send message:", error);
-      updateMessageStatus(tempId, "error");
+      updateMessageStatus(userMessage.id, "error");
       setPendingMessages((prev) => {
         const newSet = new Set(prev);
-        newSet.delete(tempId);
+        newSet.delete(userMessage.id);
         return newSet;
       });
       toast.error("Failed to send message");
@@ -957,11 +1106,7 @@ export function ChatWidget() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  onClick={() =>
-                    toast.warning(
-                      "Clear chat functionality not implemented yet"
-                    )
-                  }
+                  onClick={clearMessages}
                   className="p-2 hover:bg-muted-foreground/5 rounded-sm transition-colors"
                 >
                   <RiResetLeftLine className="w-4 h-4" />
@@ -1030,6 +1175,29 @@ export function ChatWidget() {
           selectedFiles={selectedFiles}
           renderFilePreview={renderFilePreview}
           isFullscreen={isFullscreen}
+        />
+
+        {/* Confirmation Modals */}
+        <ConfirmationModal
+          isOpen={showClearModal}
+          title="Clear All Messages"
+          message="Are you sure you want to clear all messages? This action cannot be undone."
+          confirmText="Clear All"
+          cancelText="Cancel"
+          onConfirm={handleClearConfirm}
+          onCancel={() => setShowClearModal(false)}
+          isLoading={isConfirmLoading}
+        />
+
+        <ConfirmationModal
+          isOpen={showDeleteModal}
+          title="Delete Message"
+          message="Are you sure you want to delete this message? This action cannot be undone."
+          confirmText="Delete"
+          cancelText="Cancel"
+          onConfirm={handleDeleteConfirm}
+          onCancel={() => setShowDeleteModal(false)}
+          isLoading={isConfirmLoading}
         />
       </div>
     </TooltipProvider>

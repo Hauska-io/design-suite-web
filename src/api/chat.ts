@@ -2,8 +2,6 @@ import { ListMessagesResponse, SendMessageResponse } from "./types/chat.types";
 import { trackChat } from "../lib/analytics";
 import * as sentryUtils from "../lib/sentry";
 
-const API_URL = import.meta.env.VITE_USER_API_BASE_URL || "";
-
 // Common handler for expired tokens
 const handleExpiredToken = () => {
   localStorage.removeItem("token");
@@ -16,7 +14,7 @@ export const chatService = {
     message: string,
     token: string
   ): Promise<SendMessageResponse> => {
-    const url = `${API_URL}/chats/send-message`;
+    const url = `http://146.190.4.124:10230/chats/send-message`;
 
     // Add breadcrumb for debugging
     sentryUtils.addBreadcrumb({
@@ -102,7 +100,7 @@ export const chatService = {
   },
 
   listMessages: async (token: string): Promise<ListMessagesResponse> => {
-    const url = `${API_URL}/chats/list-messages`;
+    const url = `http://146.190.4.124:10230/chats/list-messages`;
 
     // Add breadcrumb for debugging
     sentryUtils.addBreadcrumb({
@@ -122,7 +120,22 @@ export const chatService = {
           },
         });
 
-        const data: ListMessagesResponse = await response.json();
+        const data = await response.json();
+        console.log("Raw API response:", data);
+
+        // Transform the response to match our expected format
+        if (data.status === "success" && data.data && data.data.chats) {
+          // Map _id to id in each chat
+          data.data.chats = data.data.chats.map((chat: any) => {
+            return {
+              ...chat,
+              // Use _id as id
+              id: chat._id,
+              // Determine role based on message type
+              role: chat.query_message ? "user" : "assistant",
+            };
+          });
+        }
 
         if (!response.ok) {
           // Check if this is an authentication error
@@ -157,8 +170,121 @@ export const chatService = {
           throw new Error(data.message || "Failed to fetch messages");
         }
 
+        return data as ListMessagesResponse;
+      } catch (error) {
+        // Rethrow the error to be handled by the caller
+        throw error;
+      }
+    });
+  },
+
+  clearMessages: async (
+    token: string
+  ): Promise<{ status: string; message: string }> => {
+    const url = `http://146.190.4.124:10230/chats/clear-messages`;
+
+    // Add breadcrumb for debugging
+    sentryUtils.addBreadcrumb({
+      category: "chat",
+      message: "Clearing all chat messages",
+      level: "info",
+    });
+
+    return sentryUtils.withMonitoring("api.chat.clearMessages", async () => {
+      try {
+        const response = await fetch(url, {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          // Check if this is an authentication error
+          if (
+            response.status === 401 ||
+            (data.message &&
+              (data.message.toLowerCase().includes("token is expired") ||
+                data.message.toLowerCase().includes("authentication failed") ||
+                data.message.toLowerCase().includes("invalid token")))
+          ) {
+            // Handle token expiration
+            handleExpiredToken();
+            throw new Error("Your session has expired. Please login again.");
+          }
+
+          throw new Error(data.message || "Failed to clear messages");
+        }
+
         return data;
       } catch (error) {
+        // Rethrow the error to be handled by the caller
+        throw error;
+      }
+    });
+  },
+
+  deleteMessage: async (
+    messageId: string,
+    token: string
+  ): Promise<{ status: string; message: string }> => {
+    const url = `http://146.190.4.124:10230/chats/delete-message/${messageId}`;
+
+    console.log(`API - Deleting message with ID: ${messageId}`);
+    console.log(`API - Delete URL: ${url}`);
+
+    // Add breadcrumb for debugging
+    sentryUtils.addBreadcrumb({
+      category: "chat",
+      message: "Deleting chat message",
+      level: "info",
+      data: { messageId },
+    });
+
+    return sentryUtils.withMonitoring("api.chat.deleteMessage", async () => {
+      try {
+        const response = await fetch(url, {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        console.log(`API - Delete response status: ${response.status}`);
+
+        let data;
+        try {
+          data = await response.json();
+          console.log(`API - Delete response body:`, data);
+        } catch (jsonError) {
+          console.error(`API - Failed to parse JSON response:`, jsonError);
+          data = { status: "error", message: "Invalid JSON response" };
+        }
+
+        if (!response.ok) {
+          // Check if this is an authentication error
+          if (
+            response.status === 401 ||
+            (data.message &&
+              (data.message.toLowerCase().includes("token is expired") ||
+                data.message.toLowerCase().includes("authentication failed") ||
+                data.message.toLowerCase().includes("invalid token")))
+          ) {
+            // Handle token expiration
+            handleExpiredToken();
+            throw new Error("Your session has expired. Please login again.");
+          }
+
+          console.error(`API - Error deleting message:`, data.message);
+          throw new Error(data.message || "Failed to delete message");
+        }
+
+        console.log(`API - Message deleted successfully:`, data);
+        return data;
+      } catch (error) {
+        console.error(`API - Exception in deleteMessage:`, error);
         // Rethrow the error to be handled by the caller
         throw error;
       }

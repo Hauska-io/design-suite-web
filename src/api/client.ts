@@ -1,10 +1,12 @@
 import axios, { AxiosInstance } from "axios";
 
-// Base URLs for different services - Temporary
+const isProd = import.meta.env.PROD;
+
+// TemporaryBase URLs for different services
 const API_URLS = {
   auth: "https://hauska-mvp-server-5zg4t.ondigitalocean.app",
-  chat: "http://146.190.4.124:10230",
-  design: "http://146.190.4.124:10229",
+  chat: isProd ? "/chat-api" : "http://146.190.4.124:10230",
+  design: isProd ? "/design-api" : "http://146.190.4.124:10229",
 };
 
 const createApiClient = (baseURL: string): AxiosInstance => {

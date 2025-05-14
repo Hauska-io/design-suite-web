@@ -37,7 +37,6 @@ export interface DesignOptions {
   roomstyle?: string;
 }
 
-// Response interfaces with common error properties
 interface BaseResponse {
   status: string;
   message?: string;
@@ -45,10 +44,9 @@ interface BaseResponse {
   meta?: any;
 }
 
-// Initial submission response
 export interface DesignSubmitResponse extends BaseResponse {
-  status: string; // Could be "success" or "error"
-  message?: string; // Present in error responses
+  status: string;
+  message?: string;
   data?: {
     status: string;
     id: string;
@@ -57,14 +55,23 @@ export interface DesignSubmitResponse extends BaseResponse {
   };
 }
 
-// Status check response
 export interface DesignStatusResponse extends BaseResponse {
-  status: string; // "success" or "error"
-  message: string; // "Status retrieved successfully"
+  status: string;
+  message: string;
   data: {
     status: "starting" | "processing" | "success" | "error";
-    message?: string[] | string; // URLs of generated images when status is "success"
+    message?: string[] | string;
     seed?: number;
+  };
+  meta: null;
+}
+
+export interface VirtualStagingResponse extends BaseResponse {
+  status: string;
+  message: string;
+  data: {
+    status: string;
+    message: string;
   };
   meta: null;
 }

@@ -33,6 +33,13 @@ export const useRenderEnhancer = () => {
   });
 };
 
+export const useVirtualStaging = () => {
+  return useMutation({
+    mutationFn: (options: DesignOptions) =>
+      designService.virtualStaging(options),
+  });
+};
+
 export const useDesignStatus = (id: string, enabled = true) => {
   return useQuery({
     queryKey: DESIGN_KEYS.status(id),

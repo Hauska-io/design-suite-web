@@ -13,10 +13,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
 
-  // Get login mutation from React Query hook
   const { mutate: login, isPending: loading } = useLogin();
-
-  // Get auth context for updating global state
   const { setAuthenticated } = useAuth();
 
   const [formData, setFormData] = useState({

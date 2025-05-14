@@ -25,6 +25,7 @@ import {
   useExteriorDesign,
   useStyleTransfer,
   useRenderEnhancer,
+  useVirtualStaging,
   useDesignStatus,
 } from "@/hooks/useDesign";
 import { toast } from "sonner";
@@ -98,17 +99,15 @@ export default function UploadCard({
   const [roomType, setRoomType] = useState("living room");
   const [roomStyle, setRoomStyle] = useState("modern");
 
-  // Add hooks for design
   const interiorDesignMutation = useInteriorDesign();
   const exteriorDesignMutation = useExteriorDesign();
   const styleTransferMutation = useStyleTransfer();
   const renderEnhancerMutation = useRenderEnhancer();
+  const virtualStagingMutation = useVirtualStaging();
 
-  // Add state for design ID and status polling
   const [designId, setDesignId] = useState<string | null>(null);
-  const [startTime, setStartTime] = useState<number>(0);
+  const [startTime, setStartTime] = useState<number>(Date.now());
 
-  // Add hook for status checking
   const designStatusQuery = useDesignStatus(designId || "", !!designId);
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
@@ -128,10 +127,16 @@ export default function UploadCard({
     }
   };
 
+  const validateFileType = (file: File): boolean => {
+    const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/gif"];
+    return validTypes.includes(file.type);
+  };
+
   const handleImageUpload = (file: File) => {
-    // Check if the file is an image
-    if (!file.type.match("image.*")) {
-      toast.error("Please upload an image file");
+    if (!validateFileType(file)) {
+      toast.error(
+        "Unsupported file type. Please upload JPG, PNG, or GIF files only."
+      );
       return;
     }
 
@@ -262,10 +267,13 @@ export default function UploadCard({
     }
   };
 
+  // Update the handleReferenceImageUpload function to check file types
   const handleReferenceImageUpload = (file: File) => {
-    // Check if the file is an image
-    if (!file.type.match("image.*")) {
-      toast.error("Please upload an image file");
+    // Check if the file is an image with supported type
+    if (!validateFileType(file)) {
+      toast.error(
+        "Unsupported file type. Please upload JPG, PNG, or GIF files only."
+      );
       return;
     }
 
@@ -307,8 +315,13 @@ export default function UploadCard({
     }
 
     setIsLoading(true);
+
+    // Use a fresh timestamp and immediately set it to state
     const currentStartTime = Date.now();
     setStartTime(currentStartTime);
+
+    // Use a local variable for the current calculation to ensure accurate timing
+    const processStartTime = currentStartTime;
 
     try {
       // Create basic options with common parameters
@@ -340,6 +353,12 @@ export default function UploadCard({
         options.creativity = creativity[0];
         options.dynamic = dynamic[0];
         options.sharpen = sharpen[0];
+      } else if (designType === "virtual-staging") {
+        // Virtual Staging specific parameters
+        options.referenceImage = referenceImageFile; // Optional
+        options.roomtype = roomType;
+        options.roomstyle = roomStyle;
+        options.scenario = scenario;
       }
 
       let response;
@@ -356,6 +375,34 @@ export default function UploadCard({
         response = await styleTransferMutation.mutateAsync(options);
       } else if (designType === "render-enhancer") {
         response = await renderEnhancerMutation.mutateAsync(options);
+      } else if (designType === "virtual-staging") {
+        response = await virtualStagingMutation.mutateAsync(options);
+
+        // Virtual staging returns the result directly, not through polling
+        if (response.status === "success" && response.data?.message) {
+          const endTime = Date.now();
+          const processingTimeSeconds = Math.round(
+            (endTime - processStartTime) / 1000
+          );
+
+          // Set the result directly with the base64 image
+          setResult({
+            inputImageUrl: imageUrl || "",
+            resultImageUrl: response.data.message,
+            status: "success",
+          });
+
+          setProcessingTime(processingTimeSeconds);
+          setIsLoading(false);
+          toast.success(
+            `Virtual staging completed successfully! (${processingTimeSeconds}s)`
+          );
+          return;
+        } else {
+          toast.error("Failed to complete virtual staging");
+          setIsLoading(false);
+          return;
+        }
       } else {
         // For other types not yet implemented
         toast.error("This design type is not yet implemented");
@@ -363,6 +410,7 @@ export default function UploadCard({
         return;
       }
 
+      // For other design types that return job IDs for polling
       // Check if the request was successful
       if (response.status === "success" && response.data?.id) {
         // Set the design ID for status polling
@@ -420,14 +468,24 @@ export default function UploadCard({
         setIsLoading(false);
         setDesignId(null);
 
-        toast.success("Design generated successfully!");
+        toast.success(
+          `Design generated successfully! (${processingTimeSeconds}s)`
+        );
       } else if (designStatus === "error") {
         toast.error("Error generating design");
         setIsLoading(false);
         setDesignId(null);
       }
     }
-  }, [designStatusQuery.data, designId]);
+  }, [
+    designStatusQuery.data,
+    designId,
+    startTime,
+    imageUrl,
+    setResult,
+    setProcessingTime,
+    setIsLoading,
+  ]);
 
   return (
     <div className="rounded-xl border bg-slate-50 dark:bg-card backdrop-blur-sm shadow-sm">
@@ -493,7 +551,7 @@ export default function UploadCard({
                 type="file"
                 id="imageInput"
                 className="hidden"
-                accept="image/*"
+                accept="image/jpeg,image/jpg,image/png,image/gif"
                 onChange={handleFileInputChange}
               />
               {!imageUrl && (
@@ -538,7 +596,7 @@ export default function UploadCard({
                     type="file"
                     id="referenceImageInput"
                     className="hidden"
-                    accept="image/*"
+                    accept="image/jpeg,image/jpg,image/png,image/gif"
                     onChange={handleReferenceFileInputChange}
                   />
                   {!referenceImageUrl && (
@@ -1235,9 +1293,81 @@ export default function UploadCard({
                     </>
                   )}
 
-                  {/* Virtual Staging Specific Parameters */}
                   {designType === "virtual-staging" && (
                     <>
+                      <div className="col-span-2">
+                        <div className="space-y-2">
+                          <Label className="text-sm">Reference Image</Label>
+                          <div
+                            className="rounded-lg border border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors bg-background duration-0 upload-image"
+                            onDragOver={handleDragOver}
+                            onDrop={handleReferenceImageDrop}
+                          >
+                            <input
+                              type="file"
+                              id="referenceImageInput"
+                              className="hidden"
+                              accept="image/jpeg,image/jpg,image/png,image/gif"
+                              onChange={handleReferenceFileInputChange}
+                            />
+                            {!referenceImageUrl && (
+                              <label
+                                htmlFor="referenceImageInput"
+                                className="flex flex-col items-center gap-2 py-8 cursor-pointer"
+                              >
+                                <UploadIcon className="w-6 h-6 text-slate-400 dark:text-muted-foreground" />
+                                <p className="text-sm text-slate-400 dark:text-muted-foreground">
+                                  Upload Reference Image for Styling Inspiration
+                                </p>
+                              </label>
+                            )}
+                            {referenceImageUrl && (
+                              <div className="relative">
+                                <button
+                                  onClick={handleResetReferenceImage}
+                                  className="absolute top-2 right-2 p-1 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
+                                <img
+                                  src={referenceImageUrl}
+                                  alt="Reference Preview"
+                                  className="w-full object-fit rounded-lg"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="col-span-2">
+                        <div className="space-y-2 design-prompt">
+                          <div className="flex items-center justify-between mt-2">
+                            <Label className="text-sm">Design Prompt</Label>
+                            <p
+                              className={`text-xs text-muted-foreground text-right ${
+                                prompt.length > 490 ? "text-red-500" : ""
+                              }`}
+                            >
+                              {prompt.length}/500 characters
+                            </p>
+                          </div>
+
+                          <Textarea
+                            disabled={isLoading}
+                            id="promptVirtualStagingInput"
+                            value={prompt}
+                            onChange={(e) =>
+                              setPrompt(e.target.value.substring(0, 500))
+                            }
+                            className="resize-none bg-background"
+                            placeholder="Description of desired staging..."
+                            rows={3}
+                            maxLength={500}
+                          />
+                        </div>
+                      </div>
+
                       <div className="col-span-2 sm:col-span-1">
                         <div className="space-y-2">
                           <Label className="text-sm">Room Type</Label>
@@ -1300,82 +1430,6 @@ export default function UploadCard({
                         </div>
                       </div>
 
-                      {/* Reference Image upload for Virtual Staging */}
-                      <div className="col-span-2">
-                        <div className="space-y-2">
-                          <Label className="text-sm">Reference Image</Label>
-                          <div
-                            className="rounded-lg border border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors bg-background duration-0 upload-image"
-                            onDragOver={handleDragOver}
-                            onDrop={handleReferenceImageDrop}
-                          >
-                            <input
-                              type="file"
-                              id="referenceImageInput"
-                              className="hidden"
-                              accept="image/*"
-                              onChange={handleReferenceFileInputChange}
-                            />
-                            {!referenceImageUrl && (
-                              <label
-                                htmlFor="referenceImageInput"
-                                className="flex flex-col items-center gap-2 py-8 cursor-pointer"
-                              >
-                                <UploadIcon className="w-6 h-6 text-slate-400 dark:text-muted-foreground" />
-                                <p className="text-sm text-slate-400 dark:text-muted-foreground">
-                                  Upload Reference Image for Styling Inspiration
-                                </p>
-                              </label>
-                            )}
-                            {referenceImageUrl && (
-                              <div className="relative">
-                                <button
-                                  onClick={handleResetReferenceImage}
-                                  className="absolute top-2 right-2 p-1 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
-                                >
-                                  <X className="w-4 h-4" />
-                                </button>
-                                <img
-                                  src={referenceImageUrl}
-                                  alt="Reference Preview"
-                                  className="w-full object-fit rounded-lg"
-                                />
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Design Prompt for Virtual Staging */}
-                      <div className="col-span-2">
-                        <div className="space-y-2 design-prompt">
-                          <div className="flex items-center justify-between mt-2">
-                            <Label className="text-sm">Design Prompt</Label>
-                            <p
-                              className={`text-xs text-muted-foreground text-right ${
-                                prompt.length > 490 ? "text-red-500" : ""
-                              }`}
-                            >
-                              {prompt.length}/500 characters
-                            </p>
-                          </div>
-
-                          <Textarea
-                            disabled={isLoading}
-                            id="promptVirtualStagingInput"
-                            value={prompt}
-                            onChange={(e) =>
-                              setPrompt(e.target.value.substring(0, 500))
-                            }
-                            className="resize-none bg-background"
-                            placeholder="Description of desired staging..."
-                            rows={3}
-                            maxLength={500}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Scenario for Virtual Staging */}
                       <div className="col-span-2">
                         <div className="space-y-2">
                           <Label className="text-sm">Processing Scenario</Label>

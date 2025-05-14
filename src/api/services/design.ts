@@ -3,6 +3,7 @@ import {
   DesignOptions,
   DesignSubmitResponse,
   DesignStatusResponse,
+  VirtualStagingResponse,
 } from "../types/design.types";
 
 export const designService = {
@@ -111,6 +112,32 @@ export const designService = {
 
     const response = await designApiClient.post<DesignSubmitResponse>(
       "/design/render-enhancer",
+      formData
+    );
+    return response.data;
+  },
+
+  async virtualStaging(
+    options: DesignOptions
+  ): Promise<VirtualStagingResponse> {
+    const formData = new FormData();
+
+    // Required parameter
+    if (options.imageFile) {
+      formData.append("image", options.imageFile);
+    }
+
+    // Optional parameters
+    if (options.referenceImage)
+      formData.append("reference_image", options.referenceImage);
+    if (options.prompt) formData.append("prompt", options.prompt);
+    if (options.roomtype) formData.append("roomtype", options.roomtype);
+    if (options.roomstyle) formData.append("roomstyle", options.roomstyle);
+    if (options.scenario) formData.append("scenario", options.scenario);
+    if (options.seed) formData.append("seed", options.seed.toString());
+
+    const response = await designApiClient.post<VirtualStagingResponse>(
+      "/design/virtual-staging",
       formData
     );
     return response.data;

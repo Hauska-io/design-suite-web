@@ -11,6 +11,7 @@ interface AuthContextType {
   setUser: (user: UserProfile | null) => void;
   setAuthenticated: (value: boolean) => void;
   logout: () => void;
+  checkTokenValidity: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -164,6 +165,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         setUser,
         setAuthenticated,
         logout,
+        checkTokenValidity,
       }}
     >
       {children}

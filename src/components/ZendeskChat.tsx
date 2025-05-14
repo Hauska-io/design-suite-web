@@ -21,7 +21,7 @@ export function ZendeskChat() {
     try {
       window.zESettings = {
         webWidget: {
-          zIndex: 1,
+          zIndex: 999,
           position: {
             horizontal: "right",
             vertical: "bottom",

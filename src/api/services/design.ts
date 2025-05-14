@@ -58,6 +58,34 @@ export const designService = {
     return response.data;
   },
 
+  async styleTransfer(options: DesignOptions): Promise<DesignSubmitResponse> {
+    const formData = new FormData();
+
+    if (options.imageFile) {
+      formData.append("image", options.imageFile);
+    }
+
+    if (options.referenceImage) {
+      formData.append("reference_image", options.referenceImage);
+    }
+
+    if (options.seed) formData.append("seed", options.seed.toString());
+    if (options.prompt) formData.append("prompt", options.prompt);
+    if (options.structure !== undefined)
+      formData.append("structure", options.structure.toString());
+    if (options.style) formData.append("style", options.style);
+    if (options.refimgweight !== undefined)
+      formData.append("refimgweight", options.refimgweight.toString());
+    if (options.negative_prompt)
+      formData.append("negative_prompt", options.negative_prompt);
+
+    const response = await designApiClient.post<DesignSubmitResponse>(
+      "/design/style-transfer",
+      formData
+    );
+    return response.data;
+  },
+
   async status(id: string): Promise<DesignStatusResponse> {
     const response = await designApiClient.get<DesignStatusResponse>(
       `/design/status/${id}`

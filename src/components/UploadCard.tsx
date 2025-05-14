@@ -23,6 +23,7 @@ import {
 import {
   useInteriorDesign,
   useExteriorDesign,
+  useStyleTransfer,
   useDesignStatus,
 } from "@/hooks/useDesign";
 import { toast } from "sonner";
@@ -99,6 +100,7 @@ export default function UploadCard({
   // Add hooks for interior and exterior design
   const interiorDesignMutation = useInteriorDesign();
   const exteriorDesignMutation = useExteriorDesign();
+  const styleTransferMutation = useStyleTransfer();
 
   // Add state for design ID and status polling
   const [designId, setDesignId] = useState<string | null>(null);
@@ -296,25 +298,41 @@ export default function UploadCard({
       return;
     }
 
+    // For style transfer, we need a reference image
+    if (designType === "style-transfer" && !referenceImageFile) {
+      toast.error("Please upload a reference image for style transfer");
+      return;
+    }
+
     setIsLoading(true);
     const currentStartTime = Date.now();
     setStartTime(currentStartTime);
 
     try {
-      // Create form data with the appropriate parameters based on design type
-      const options = {
+      // Create basic options with common parameters
+      const options: any = {
         seed,
         designType,
         prompt,
         imageFile,
-        // Interior/Exterior specific parameters
-        imageType,
-        scenario,
-        geometry_input: geometry_input[0],
-        styles: renderStyle,
-        renderspeed,
         negative_prompt: negativePrompt,
       };
+
+      // Add design-specific parameters based on design type
+      if (designType === "interior" || designType === "exterior") {
+        // Interior/Exterior specific parameters
+        options.imageType = imageType;
+        options.scenario = scenario;
+        options.geometry_input = geometry_input[0];
+        options.styles = renderStyle;
+        options.renderspeed = renderspeed;
+      } else if (designType === "style-transfer") {
+        // Style Transfer specific parameters
+        options.referenceImage = referenceImageFile;
+        options.structure = structure[0];
+        options.style = styleMode;
+        options.refimgweight = refimgweight[0];
+      }
 
       let response;
 
@@ -326,8 +344,10 @@ export default function UploadCard({
         response = await interiorDesignMutation.mutateAsync(options);
       } else if (designType === "exterior") {
         response = await exteriorDesignMutation.mutateAsync(options);
+      } else if (designType === "style-transfer") {
+        response = await styleTransferMutation.mutateAsync(options);
       } else {
-        // For now, we're only implementing interior and exterior
+        // For other types not yet implemented
         toast.error("This design type is not yet implemented");
         setIsLoading(false);
         return;

@@ -19,6 +19,13 @@ export const useExteriorDesign = () => {
   });
 };
 
+export const useStyleTransfer = () => {
+  return useMutation({
+    mutationFn: (options: DesignOptions) =>
+      designService.styleTransfer(options),
+  });
+};
+
 export const useDesignStatus = (id: string, enabled = true) => {
   return useQuery({
     queryKey: DESIGN_KEYS.status(id),

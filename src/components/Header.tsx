@@ -35,12 +35,22 @@ export default function Header({
         <img
           src="/hauska-io-dark.png"
           alt="Hauska Design API"
-          className="w-40 sm:w-48 dark:hidden"
+          className="w-40 sm:w-48 dark:hidden hidden md:block"
         />
         <img
           src="/hauska-io-white.png"
           alt="Hauska Design API"
-          className="w-40 sm:w-48 hidden dark:block"
+          className="w-40 sm:w-48 hidden md:block"
+        />
+        <img
+          src="/hauska-dark.svg"
+          alt="Hauska Design API"
+          className="w-8 dark:hidden block md:hidden"
+        />
+        <img
+          src="/hauska-white.svg"
+          alt="Hauska Design API"
+          className="w-8 block md:hidden"
         />
       </div>
       <div className="flex items-center gap-2 header-buttons">

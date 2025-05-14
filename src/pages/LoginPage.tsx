@@ -1,55 +1,28 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff } from "lucide-react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/contexts/AuthContext";
+import { useLogin } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { trackAuth } from "@/lib/vercelAnalytics";
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
+
+  // Get login mutation from React Query hook
+  const { mutate: login, isPending: loading } = useLogin();
+
+  // Get auth context for updating global state
+  const { setAuthenticated } = useAuth();
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
-
-  // Clear any existing token when the login page loads
-  useEffect(() => {
-    localStorage.removeItem("token");
-  }, []);
-
-  // Display a message passed via navigation state (e.g., after registration)
-  useEffect(() => {
-    if (location.state?.message) {
-      toast.info(location.state.message);
-      // Clear the message after showing it
-      window.history.replaceState({}, document.title);
-    }
-  }, [location.state]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    try {
-      await login(formData.email, formData.password);
-      toast.success("Successfully logged in");
-      navigate("/");
-    } catch (error: any) {
-      const errorMessage =
-        error.response?.data?.message ||
-        error.message ||
-        "Failed to login. Please try again.";
-      toast.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
@@ -57,6 +30,39 @@ export function LoginPage() {
       ...prev,
       [id]: value,
     }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    login(
+      {
+        email: formData.email,
+        password: formData.password,
+      },
+      {
+        onSuccess: (response) => {
+          if (response.status === "error") {
+            toast.error(response.message || "Login failed");
+            return;
+          }
+
+          if (response.data?.token) {
+            localStorage.setItem("token", response.data.token);
+
+            setAuthenticated(true);
+
+            trackAuth.login();
+
+            toast.success("Login successful");
+            navigate("/");
+          }
+        },
+        onError: (error: any) => {
+          toast.error(error.message || "Login failed. Please try again.");
+        },
+      }
+    );
   };
 
   return (

@@ -1,11 +1,21 @@
-import { useAuth } from "@/lib/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { useNavigate } from "react-router-dom";
 
 export function ProfilePage() {
-  const { user } = useAuth();
+  const user = {
+    first_name: "John",
+    last_name: "Doe",
+    middle_name: "Michael",
+    suffix: "Jr.",
+    email: "john.doe@example.com",
+    phone_number: "+1234567890",
+    company_name: "Example Inc.",
+    industry_association: "AI Association",
+    is_student: true,
+  };
+
   const navigate = useNavigate();
 
   if (!user) {

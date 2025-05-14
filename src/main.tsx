@@ -15,12 +15,10 @@ Sentry.init({
       blockAllMedia: false,
     }),
   ],
-  // Performance Monitoring
-  tracesSampleRate: 1.0, // Capture 100% of transactions in development, adjust in production
-  // Session Replay
-  replaysSessionSampleRate: 0.1, // Sample rate for session replays (10%)
-  replaysOnErrorSampleRate: 1.0, // Sample rate for replays when errors occur (100%)
-  environment: import.meta.env.MODE, // Set environment based on Vite mode
+  tracesSampleRate: 1.0,
+  replaysSessionSampleRate: 0.1,
+  replaysOnErrorSampleRate: 1.0,
+  environment: import.meta.env.MODE,
 });
 
 createRoot(document.getElementById("root")!).render(

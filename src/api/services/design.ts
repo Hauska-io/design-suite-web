@@ -1,0 +1,67 @@
+import { designApiClient } from "../client";
+import {
+  DesignOptions,
+  DesignSubmitResponse,
+  DesignStatusResponse,
+} from "../types/design.types";
+
+export const designService = {
+  async interior(options: DesignOptions): Promise<DesignSubmitResponse> {
+    const formData = new FormData();
+
+    if (options.imageFile) {
+      formData.append("image", options.imageFile);
+    }
+
+    if (options.seed) formData.append("seed", options.seed.toString());
+    if (options.prompt) formData.append("prompt", options.prompt);
+    if (options.imageType) formData.append("imageType", options.imageType);
+    if (options.scenario) formData.append("scenario", options.scenario);
+    if (options.geometry_input !== undefined)
+      formData.append("geometry_input", options.geometry_input.toString());
+    if (options.styles) formData.append("styles", options.styles);
+    if (options.renderspeed)
+      formData.append("renderspeed", options.renderspeed);
+    if (options.negative_prompt)
+      formData.append("negative_prompt", options.negative_prompt);
+
+    const response = await designApiClient.post<DesignSubmitResponse>(
+      "/design/interior",
+      formData
+    );
+    return response.data;
+  },
+
+  async exterior(options: DesignOptions): Promise<DesignSubmitResponse> {
+    const formData = new FormData();
+
+    if (options.imageFile) {
+      formData.append("image", options.imageFile);
+    }
+
+    if (options.seed) formData.append("seed", options.seed.toString());
+    if (options.prompt) formData.append("prompt", options.prompt);
+    if (options.imageType) formData.append("imageType", options.imageType);
+    if (options.scenario) formData.append("scenario", options.scenario);
+    if (options.geometry_input !== undefined)
+      formData.append("geometry_input", options.geometry_input.toString());
+    if (options.styles) formData.append("styles", options.styles);
+    if (options.renderspeed)
+      formData.append("renderspeed", options.renderspeed);
+    if (options.negative_prompt)
+      formData.append("negative_prompt", options.negative_prompt);
+
+    const response = await designApiClient.post<DesignSubmitResponse>(
+      "/design/exterior",
+      formData
+    );
+    return response.data;
+  },
+
+  async status(id: string): Promise<DesignStatusResponse> {
+    const response = await designApiClient.get<DesignStatusResponse>(
+      `/design/status/${id}`
+    );
+    return response.data;
+  },
+};

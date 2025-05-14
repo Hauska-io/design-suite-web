@@ -20,6 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
+import {
+  useInteriorDesign,
+  useExteriorDesign,
+  useDesignStatus,
+} from "@/hooks/useDesign";
+import { toast } from "sonner";
+import { trackDesign } from "@/lib/vercelAnalytics";
 
 interface UploadCardProps {
   isLoading: boolean;
@@ -56,7 +63,6 @@ export default function UploadCard({
 
   // Common parameters
   const [seed, setSeed] = useState<number>(12345);
-  const [, setRequestId] = useState<string>();
   const [designType, setDesignType] = useState<
     | "interior"
     | "exterior"
@@ -90,8 +96,50 @@ export default function UploadCard({
   const [roomType, setRoomType] = useState("living room");
   const [roomStyle, setRoomStyle] = useState("modern");
 
+  // Add hooks for interior and exterior design
+  const interiorDesignMutation = useInteriorDesign();
+  const exteriorDesignMutation = useExteriorDesign();
+
+  // Add state for design ID and status polling
+  const [designId, setDesignId] = useState<string | null>(null);
+  const [startTime, setStartTime] = useState<number>(0);
+
+  // Add hook for status checking
+  const designStatusQuery = useDesignStatus(designId || "", !!designId);
+
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleImageUpload(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      handleImageUpload(e.target.files[0]);
+    }
+  };
+
+  const handleImageUpload = (file: File) => {
+    // Check if the file is an image
+    if (!file.type.match("image.*")) {
+      toast.error("Please upload an image file");
+      return;
+    }
+
+    // Create a URL for the image
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      if (e.target?.result) {
+        setImageUrl(e.target.result as string);
+        setImageFile(file);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleResetImage = () => {
@@ -195,6 +243,162 @@ export default function UploadCard({
     setRoomStyle(value);
   };
 
+  const handleReferenceImageDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleReferenceImageUpload(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleReferenceFileInputChange = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    if (e.target.files && e.target.files[0]) {
+      handleReferenceImageUpload(e.target.files[0]);
+    }
+  };
+
+  const handleReferenceImageUpload = (file: File) => {
+    // Check if the file is an image
+    if (!file.type.match("image.*")) {
+      toast.error("Please upload an image file");
+      return;
+    }
+
+    // Create a URL for the image
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      if (e.target?.result) {
+        setReferenceImageUrl(e.target.result as string);
+        setReferenceImageFile(file);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleResetReferenceImage = () => {
+    setReferenceImageUrl(null);
+    setReferenceImageFile(null);
+    const input = document.getElementById(
+      "referenceImageInput"
+    ) as HTMLInputElement;
+    if (input) {
+      input.value = "";
+    }
+  };
+
+  // Handle form submission
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!imageFile) {
+      toast.error("Please upload an image first");
+      return;
+    }
+
+    setIsLoading(true);
+    const currentStartTime = Date.now();
+    setStartTime(currentStartTime);
+
+    try {
+      // Create form data with the appropriate parameters based on design type
+      const options = {
+        seed,
+        designType,
+        prompt,
+        imageFile,
+        // Interior/Exterior specific parameters
+        imageType,
+        scenario,
+        geometry_input: geometry_input[0],
+        styles: renderStyle,
+        renderspeed,
+        negative_prompt: negativePrompt,
+      };
+
+      let response;
+
+      // Track the design request
+      trackDesign.requestSubmitted(designType);
+
+      // Call the appropriate design service based on design type
+      if (designType === "interior") {
+        response = await interiorDesignMutation.mutateAsync(options);
+      } else if (designType === "exterior") {
+        response = await exteriorDesignMutation.mutateAsync(options);
+      } else {
+        // For now, we're only implementing interior and exterior
+        toast.error("This design type is not yet implemented");
+        setIsLoading(false);
+        return;
+      }
+
+      // Check if the request was successful
+      if (response.status === "success" && response.data?.id) {
+        // Set the design ID for status polling
+        setDesignId(response.data.id);
+
+        // Set initial result with status "starting"
+        setResult({
+          inputImageUrl: imageUrl || "",
+          resultImageUrl: "",
+          status: "starting",
+        });
+      } else {
+        toast.error("Failed to submit design request");
+        setIsLoading(false);
+      }
+    } catch (error) {
+      console.error("Error submitting design request:", error);
+      toast.error("An error occurred while submitting your design request");
+      setIsLoading(false);
+    }
+  };
+
+  // Effect to handle status changes
+  useEffect(() => {
+    if (!designId || !designStatusQuery.data) return;
+
+    const statusData = designStatusQuery.data;
+
+    if (statusData.status === "success") {
+      const designStatus = statusData.data.status;
+
+      if (designStatus === "starting" || designStatus === "processing") {
+        // Update the result with the current status
+        setResult({
+          inputImageUrl: imageUrl || "",
+          resultImageUrl: "",
+          status: designStatus,
+        });
+      } else if (
+        designStatus === "success" &&
+        Array.isArray(statusData.data.message) &&
+        statusData.data.message.length > 0
+      ) {
+        // Design is complete, update the result
+        const endTime = Date.now();
+        const processingTimeSeconds = Math.round((endTime - startTime) / 1000);
+
+        setResult({
+          inputImageUrl: imageUrl || "",
+          resultImageUrl: statusData.data.message[0],
+          status: "success",
+        });
+
+        setProcessingTime(processingTimeSeconds);
+        setIsLoading(false);
+        setDesignId(null);
+
+        toast.success("Design generated successfully!");
+      } else if (designStatus === "error") {
+        toast.error("Error generating design");
+        setIsLoading(false);
+        setDesignId(null);
+      }
+    }
+  }, [designStatusQuery.data, designId]);
+
   return (
     <div className="rounded-xl border bg-slate-50 dark:bg-card backdrop-blur-sm shadow-sm">
       <div className="p-6 space-y-6">
@@ -241,7 +445,7 @@ export default function UploadCard({
           </div>
         </div>
 
-        <form className="space-y-4">
+        <form className="space-y-4" onSubmit={handleSubmit}>
           <div className="space-y-2">
             <Label className="font-semibold">
               {designType === "style-transfer"
@@ -253,12 +457,14 @@ export default function UploadCard({
             <div
               className="rounded-lg border border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors bg-background duration-0 upload-image"
               onDragOver={handleDragOver}
+              onDrop={handleDrop}
             >
               <input
                 type="file"
                 id="imageInput"
                 className="hidden"
                 accept="image/*"
+                onChange={handleFileInputChange}
               />
               {!imageUrl && (
                 <label
@@ -296,12 +502,14 @@ export default function UploadCard({
                 <div
                   className="rounded-lg border border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors bg-background duration-0 upload-image"
                   onDragOver={handleDragOver}
+                  onDrop={handleReferenceImageDrop}
                 >
                   <input
                     type="file"
                     id="referenceImageInput"
                     className="hidden"
                     accept="image/*"
+                    onChange={handleReferenceFileInputChange}
                   />
                   {!referenceImageUrl && (
                     <label
@@ -316,7 +524,10 @@ export default function UploadCard({
                   )}
                   {referenceImageUrl && (
                     <div className="relative">
-                      <button className="absolute top-2 right-2 p-1 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors">
+                      <button
+                        onClick={handleResetReferenceImage}
+                        className="absolute top-2 right-2 p-1 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
+                      >
                         <X className="w-4 h-4" />
                       </button>
                       <img
@@ -390,7 +601,7 @@ export default function UploadCard({
                                 <HelpCircle className="w-4 h-4 text-slate-500" />
                               </div>
                             </TooltipTrigger>
-                            <TooltipContent>
+                            <TooltipContent className="w-72">
                               Adjusts focus on geometric shapes. Higher values
                               create angular designs; lower values make them
                               softer.
@@ -432,7 +643,7 @@ export default function UploadCard({
                                 <HelpCircle className="w-4 h-4 text-slate-500" />
                               </div>
                             </TooltipTrigger>
-                            <TooltipContent>
+                            <TooltipContent className="w-72">
                               Controls AI creativity. Higher values make designs
                               more unique; lower values keep them conventional.
                             </TooltipContent>
@@ -473,7 +684,7 @@ export default function UploadCard({
                                 <HelpCircle className="w-4 h-4 text-slate-500" />
                               </div>
                             </TooltipTrigger>
-                            <TooltipContent>
+                            <TooltipContent className="w-72">
                               Sets design energy. Higher values add movement;
                               lower values keep it static.
                             </TooltipContent>
@@ -514,7 +725,7 @@ export default function UploadCard({
                                 <HelpCircle className="w-4 h-4 text-slate-500" />
                               </div>
                             </TooltipTrigger>
-                            <TooltipContent>
+                            <TooltipContent className="w-72">
                               Adjusts detail sharpness. Higher values make it
                               crisper; lower values soften it.
                             </TooltipContent>
@@ -546,7 +757,6 @@ export default function UploadCard({
                         </div>
                       </div>
 
-                      {/* Add Seed for Render Enhancer */}
                       <div className={`col-span-2`}>
                         <div className="space-y-2">
                           <div className="flex items-center">
@@ -585,7 +795,6 @@ export default function UploadCard({
                     </>
                   )}
 
-                  {/* Interior/Exterior Specific Parameters */}
                   {(designType === "interior" || designType === "exterior") && (
                     <>
                       <div className="col-span-2">
@@ -597,8 +806,10 @@ export default function UploadCard({
                                 <HelpCircle className="w-4 h-4 text-slate-500" />
                               </div>
                             </TooltipTrigger>
-                            <TooltipContent>
-                              Adjusts geometric input level from 0 to 100
+                            <TooltipContent className="w-72">
+                              Adjusts focus on geometric shapes. Higher values
+                              create angular designs; lower values make them
+                              softer.
                             </TooltipContent>
                           </Tooltip>
                         </div>
@@ -640,7 +851,7 @@ export default function UploadCard({
                                 Wireframe
                               </SelectItem>
                               <SelectItem value="construction">
-                                Construction Documentation
+                                Construction
                               </SelectItem>
                               <SelectItem value="photo">
                                 Photorealistic
@@ -703,25 +914,74 @@ export default function UploadCard({
 
                       <div className="col-span-2 sm:col-span-1">
                         <div className="space-y-2">
-                          <Label className="text-sm">Render Speed</Label>
+                          <div className="flex items-center mb-2.5 mt-0.5">
+                            <Label className="text-sm">Render Quality</Label>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="ml-2">
+                                  <HelpCircle className="w-4 h-4 text-slate-500" />
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent className="w-72">
+                                Best quality will take longer to render, low
+                                quality will render faster.
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
                           <Select
                             disabled={isLoading}
                             value={renderspeed}
                             onValueChange={handleRenderspeedChange}
                           >
                             <SelectTrigger>
-                              <SelectValue placeholder="Select render speed" />
+                              <SelectValue placeholder="Select render quality" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="best">Best Quality</SelectItem>
-                              <SelectItem value="fast">Fast</SelectItem>
-                              <SelectItem value="faster">Faster</SelectItem>
+                              <SelectItem value="best">Best</SelectItem>
+                              <SelectItem value="high">High</SelectItem>
+                              <SelectItem value="medium">Medium</SelectItem>
+                              <SelectItem value="low">Low</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
                       </div>
 
-                      {/* Negative Prompt for Interior/Exterior */}
+                      <div className={`col-span-2`}>
+                        <div className="space-y-2">
+                          <div className="flex items-center">
+                            <Label className="text-sm">Seed</Label>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="ml-2">
+                                  <HelpCircle className="w-4 h-4 text-slate-500" />
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent className="w-72">
+                                Unique number for design variation. Change it to
+                                get a new result with the same settings.
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                          <div className="relative">
+                            <Input
+                              type="text"
+                              value={seed.toString()}
+                              onChange={handleSeedChange}
+                              className="w-full pr-10"
+                              placeholder="453463"
+                              disabled={isLoading}
+                            />
+                            <button
+                              onClick={handleRandomSeed}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded transition-colors"
+                              type="button"
+                            >
+                              <Shuffle className="w-4 h-4 text-slate-500" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
                       <div className="col-span-2">
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
@@ -1017,12 +1277,14 @@ export default function UploadCard({
                           <div
                             className="rounded-lg border border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors bg-background duration-0 upload-image"
                             onDragOver={handleDragOver}
+                            onDrop={handleReferenceImageDrop}
                           >
                             <input
                               type="file"
                               id="referenceImageInput"
                               className="hidden"
                               accept="image/*"
+                              onChange={handleReferenceFileInputChange}
                             />
                             {!referenceImageUrl && (
                               <label
@@ -1037,7 +1299,10 @@ export default function UploadCard({
                             )}
                             {referenceImageUrl && (
                               <div className="relative">
-                                <button className="absolute top-2 right-2 p-1 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors">
+                                <button
+                                  onClick={handleResetReferenceImage}
+                                  className="absolute top-2 right-2 p-1 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
+                                >
                                   <X className="w-4 h-4" />
                                 </button>
                                 <img

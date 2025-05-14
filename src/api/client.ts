@@ -10,9 +10,6 @@ const API_URLS = {
 const createApiClient = (baseURL: string): AxiosInstance => {
   const client = axios.create({
     baseURL,
-    headers: {
-      "Content-Type": "application/json",
-    },
   });
 
   client.interceptors.request.use(

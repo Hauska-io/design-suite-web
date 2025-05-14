@@ -24,6 +24,7 @@ import {
   useInteriorDesign,
   useExteriorDesign,
   useStyleTransfer,
+  useRenderEnhancer,
   useDesignStatus,
 } from "@/hooks/useDesign";
 import { toast } from "sonner";
@@ -97,10 +98,11 @@ export default function UploadCard({
   const [roomType, setRoomType] = useState("living room");
   const [roomStyle, setRoomStyle] = useState("modern");
 
-  // Add hooks for interior and exterior design
+  // Add hooks for design
   const interiorDesignMutation = useInteriorDesign();
   const exteriorDesignMutation = useExteriorDesign();
   const styleTransferMutation = useStyleTransfer();
+  const renderEnhancerMutation = useRenderEnhancer();
 
   // Add state for design ID and status polling
   const [designId, setDesignId] = useState<string | null>(null);
@@ -332,6 +334,12 @@ export default function UploadCard({
         options.structure = structure[0];
         options.style = styleMode;
         options.refimgweight = refimgweight[0];
+      } else if (designType === "render-enhancer") {
+        // Render Enhancer specific parameters
+        options.geometry = geometry[0];
+        options.creativity = creativity[0];
+        options.dynamic = dynamic[0];
+        options.sharpen = sharpen[0];
       }
 
       let response;
@@ -346,6 +354,8 @@ export default function UploadCard({
         response = await exteriorDesignMutation.mutateAsync(options);
       } else if (designType === "style-transfer") {
         response = await styleTransferMutation.mutateAsync(options);
+      } else if (designType === "render-enhancer") {
+        response = await renderEnhancerMutation.mutateAsync(options);
       } else {
         // For other types not yet implemented
         toast.error("This design type is not yet implemented");

@@ -26,6 +26,13 @@ export const useStyleTransfer = () => {
   });
 };
 
+export const useRenderEnhancer = () => {
+  return useMutation({
+    mutationFn: (options: DesignOptions) =>
+      designService.renderEnhancer(options),
+  });
+};
+
 export const useDesignStatus = (id: string, enabled = true) => {
   return useQuery({
     queryKey: DESIGN_KEYS.status(id),

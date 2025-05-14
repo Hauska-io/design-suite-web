@@ -86,6 +86,36 @@ export const designService = {
     return response.data;
   },
 
+  async renderEnhancer(options: DesignOptions): Promise<DesignSubmitResponse> {
+    const formData = new FormData();
+
+    if (options.imageFile) {
+      formData.append("image", options.imageFile);
+    }
+
+    if (options.seed) formData.append("seed", options.seed.toString());
+    if (options.prompt) formData.append("prompt", options.prompt);
+
+    // Render Enhancer specific parameters with default values
+    if (options.geometry !== undefined)
+      formData.append("geometry", options.geometry.toString());
+    if (options.creativity !== undefined)
+      formData.append("creativity", options.creativity.toString());
+    if (options.dynamic !== undefined)
+      formData.append("dynamic", options.dynamic.toString());
+    if (options.sharpen !== undefined)
+      formData.append("sharpen", options.sharpen.toString());
+
+    if (options.negative_prompt)
+      formData.append("negative_prompt", options.negative_prompt);
+
+    const response = await designApiClient.post<DesignSubmitResponse>(
+      "/design/render-enhancer",
+      formData
+    );
+    return response.data;
+  },
+
   async status(id: string): Promise<DesignStatusResponse> {
     const response = await designApiClient.get<DesignStatusResponse>(
       `/design/status/${id}`

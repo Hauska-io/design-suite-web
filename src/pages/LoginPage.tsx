@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +20,14 @@ export function LoginPage() {
     email: "",
     password: "",
   });
+
+  useEffect(() => {
+    const tokenExpiredError = sessionStorage.getItem("tokenExpiredError");
+    if (tokenExpiredError) {
+      toast.error(tokenExpiredError);
+      sessionStorage.removeItem("tokenExpiredError");
+    }
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;

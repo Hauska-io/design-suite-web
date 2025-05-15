@@ -58,15 +58,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => window.removeEventListener("storage", handleTokenChange);
   }, []);
 
-  useEffect(() => {
-    // Check if we were auto-logged out
-    const autoLogout = sessionStorage.getItem("autoLogout");
-    if (autoLogout === "true") {
-      toast.error("Your session has expired. Please login again.");
-      sessionStorage.removeItem("autoLogout");
-    }
-  }, []);
-
   // Update authentication state when profile data changes
   useEffect(() => {
     if (profileData?.data) {

@@ -27,24 +27,48 @@ const createApiClient = (baseURL: string): AxiosInstance => {
     }
   );
 
-  // Add response interceptor for automatic logout on authentication errors
   client.interceptors.response.use(
-    (response) => response,
-    (error) => {
-      // Check if error is due to authentication issues
-      const isAuthError =
-        error.response?.status === 401 ||
-        error.response?.data?.message
-          ?.toLowerCase()
-          .includes("token is expired") ||
-        error.response?.data?.message
-          ?.toLowerCase()
-          .includes("authentication failed") ||
-        error.response?.data?.message?.toLowerCase().includes("invalid token");
+    (response) => {
+      const responseData = response.data;
 
-      if (isAuthError) {
+      if (
+        responseData?.status === "error" &&
+        responseData?.message === "Token is expired or invalid"
+      ) {
         localStorage.removeItem("token");
-        sessionStorage.setItem("autoLogout", "true");
+
+        if (
+          typeof window !== "undefined" &&
+          window.location.pathname !== "/login"
+        ) {
+          sessionStorage.setItem(
+            "tokenExpiredError",
+            "Session expired. Please log in again."
+          );
+          window.location.href = "/login";
+        }
+      }
+
+      return response;
+    },
+    (error) => {
+      const isTokenExpired =
+        error.response?.data?.message === "Token is expired or invalid" ||
+        error.response?.status === 401;
+
+      if (isTokenExpired) {
+        localStorage.removeItem("token");
+
+        if (
+          typeof window !== "undefined" &&
+          window.location.pathname !== "/login"
+        ) {
+          sessionStorage.setItem(
+            "tokenExpiredError",
+            "Session expired. Please log in again."
+          );
+          window.location.href = "/login";
+        }
       }
 
       return Promise.reject(error);

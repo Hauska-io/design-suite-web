@@ -314,6 +314,12 @@ export default function UploadCard({
       return;
     }
 
+    // Prompt is required for all design types except style-transfer
+    if (designType !== "style-transfer" && !prompt.trim()) {
+      toast.error("Prompt is required");
+      return;
+    }
+
     setIsLoading(true);
 
     // Use a fresh timestamp and immediately set it to state
@@ -379,25 +385,41 @@ export default function UploadCard({
         response = await virtualStagingMutation.mutateAsync(options);
 
         // Virtual staging returns the result directly, not through polling
-        if (response.status === "success" && response.data?.message) {
-          const endTime = Date.now();
-          const processingTimeSeconds = Math.round(
-            (endTime - processStartTime) / 1000
-          );
+        if (response.status === "success") {
+          // Check for nested error status
+          if (response.data?.status === "error") {
+            // Use type assertion to access possible message property
+            const errorMessage =
+              (response.data as any)?.message || "Error in virtual staging";
+            toast.error(errorMessage);
+            setIsLoading(false);
+            return;
+          }
 
-          // Set the result directly with the base64 image
-          setResult({
-            inputImageUrl: imageUrl || "",
-            resultImageUrl: response.data.message,
-            status: "success",
-          });
+          if (response.data?.message) {
+            const endTime = Date.now();
+            const processingTimeSeconds = Math.round(
+              (endTime - processStartTime) / 1000
+            );
 
-          setProcessingTime(processingTimeSeconds);
-          setIsLoading(false);
-          toast.success(
-            `Virtual staging completed successfully! (${processingTimeSeconds}s)`
-          );
-          return;
+            // Set the result directly with the base64 image
+            setResult({
+              inputImageUrl: imageUrl || "",
+              resultImageUrl: response.data.message,
+              status: "success",
+            });
+
+            setProcessingTime(processingTimeSeconds);
+            setIsLoading(false);
+            toast.success(
+              `Virtual staging completed successfully! (${processingTimeSeconds}s)`
+            );
+            return;
+          } else {
+            toast.error("Failed to complete virtual staging");
+            setIsLoading(false);
+            return;
+          }
         } else {
           toast.error("Failed to complete virtual staging");
           setIsLoading(false);
@@ -412,16 +434,31 @@ export default function UploadCard({
 
       // For other design types that return job IDs for polling
       // Check if the request was successful
-      if (response.status === "success" && response.data?.id) {
-        // Set the design ID for status polling
-        setDesignId(response.data.id);
+      if (response.status === "success") {
+        // Check for nested error status
+        if (response.data?.status === "error") {
+          // Use type assertion to access possible message property
+          const errorMessage =
+            (response.data as any)?.message || "Error in design request";
+          toast.error(errorMessage);
+          setIsLoading(false);
+          return;
+        }
 
-        // Set initial result with status "starting"
-        setResult({
-          inputImageUrl: imageUrl || "",
-          resultImageUrl: "",
-          status: "starting",
-        });
+        if (response.data?.id) {
+          // Set the design ID for status polling
+          setDesignId(response.data.id);
+
+          // Set initial result with status "starting"
+          setResult({
+            inputImageUrl: imageUrl || "",
+            resultImageUrl: "",
+            status: "starting",
+          });
+        } else {
+          toast.error("Failed to submit design request");
+          setIsLoading(false);
+        }
       } else {
         toast.error("Failed to submit design request");
         setIsLoading(false);
@@ -472,7 +509,10 @@ export default function UploadCard({
           `Design generated successfully! (${processingTimeSeconds}s)`
         );
       } else if (designStatus === "error") {
-        toast.error("Error generating design");
+        // Show the error message from the API if available
+        const errorMessage =
+          statusData.data.message || "Error generating design";
+        toast.error(errorMessage);
         setIsLoading(false);
         setDesignId(null);
       }
@@ -630,34 +670,33 @@ export default function UploadCard({
             </div>
           )}
 
-          {designType !== "style-transfer" &&
-            designType !== "virtual-staging" && (
-              <div className="space-y-2 design-prompt">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="promptInput" className="font-semibold">
-                    Design Prompt
-                  </Label>
-                  <p
-                    className={`text-xs text-muted-foreground text-right ${
-                      prompt.length > 490 ? "text-red-500" : ""
-                    }`}
-                  >
-                    {prompt.length}/500 characters
-                  </p>
-                </div>
-
-                <Textarea
-                  disabled={isLoading}
-                  id="promptInput"
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value.substring(0, 500))}
-                  className="resize-none bg-background"
-                  placeholder="Transform an existing architectural blueprint into a modern, AI-enhanced design with sleek geometric lines and a vibrant neon finish..."
-                  rows={4}
-                  maxLength={500}
-                />
+          {designType !== "style-transfer" && (
+            <div className="space-y-2 design-prompt">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="promptInput" className="font-semibold">
+                  Design Prompt
+                </Label>
+                <p
+                  className={`text-xs text-muted-foreground text-right ${
+                    prompt.length > 490 ? "text-red-500" : ""
+                  }`}
+                >
+                  {prompt.length}/500 characters
+                </p>
               </div>
-            )}
+
+              <Textarea
+                disabled={isLoading}
+                id="promptInput"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value.substring(0, 500))}
+                className="resize-none bg-background"
+                placeholder="Transform an existing architectural blueprint into a modern, AI-enhanced design with sleek geometric lines and a vibrant neon finish..."
+                rows={4}
+                maxLength={500}
+              />
+            </div>
+          )}
 
           <div className="py-2 custom-settings">
             <div
@@ -1337,34 +1376,6 @@ export default function UploadCard({
                               </div>
                             )}
                           </div>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2">
-                        <div className="space-y-2 design-prompt">
-                          <div className="flex items-center justify-between mt-2">
-                            <Label className="text-sm">Design Prompt</Label>
-                            <p
-                              className={`text-xs text-muted-foreground text-right ${
-                                prompt.length > 490 ? "text-red-500" : ""
-                              }`}
-                            >
-                              {prompt.length}/500 characters
-                            </p>
-                          </div>
-
-                          <Textarea
-                            disabled={isLoading}
-                            id="promptVirtualStagingInput"
-                            value={prompt}
-                            onChange={(e) =>
-                              setPrompt(e.target.value.substring(0, 500))
-                            }
-                            className="resize-none bg-background"
-                            placeholder="Description of desired staging..."
-                            rows={3}
-                            maxLength={500}
-                          />
                         </div>
                       </div>
 

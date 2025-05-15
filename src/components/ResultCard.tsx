@@ -168,14 +168,14 @@ export default function ResultCard({
                   <img
                     src={result.inputImageUrl}
                     alt="Before"
-                    className="w-full h-full object-cover rounded-lg"
+                    className="w-full h-full object-contain rounded-lg"
                   />
                 )}
                 {activeTab === "after" && (
                   <img
                     src={result.resultImageUrl}
                     alt="After"
-                    className="w-full h-full object-cover rounded-lg"
+                    className="w-full h-full object-contain rounded-lg"
                   />
                 )}
                 {activeTab === "side-by-side" && (
@@ -183,12 +183,12 @@ export default function ResultCard({
                     <img
                       src={result.resultImageUrl}
                       alt="After"
-                      className="absolute top-0 left-0 w-full h-full object-cover"
+                      className="absolute top-0 left-0 w-full h-full object-contain"
                     />
                     <img
                       src={result.inputImageUrl}
                       alt="Before"
-                      className="absolute top-0 left-0 w-full h-full object-cover"
+                      className="absolute top-0 left-0 w-full h-full object-contain"
                       style={{
                         clipPath: `inset(0 ${100 - sliderPosition}% 0 0)`,
                       }}

@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/chat-api/:path*",
-      "destination": "http://146.190.4.124:10231/:path*"
+      "destination": "http://146.190.4.124:10232/:path*"
     },
     {
       "source": "/design-api/:path*",

@@ -183,8 +183,8 @@ const ChatInput = memo(
                 type="file"
                 className="hidden"
                 onChange={handleFileChange}
-                multiple
-                accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.xls,.xlsx,.txt,.js,.html,.css,.json"
+                multiple={false}
+                accept="image/jpeg,image/jpg,image/png,image/gif"
               />
               <button
                 type="button"
@@ -327,6 +327,17 @@ const MessageList = memo(
                           className="text-white"
                           fromUser={true}
                         />
+
+                        {message.image_url && (
+                          <div className="mt-2 mb-1">
+                            <img
+                              src={message.image_url}
+                              alt="Message attachment"
+                              className="max-w-full max-h-[300px] rounded-md object-contain"
+                            />
+                          </div>
+                        )}
+
                         <span className="text-xs text-end opacity-70 block mb-1 -mt-1">
                           {isPending && " • Sending..."}
                           {isError && " • Failed to send"}
@@ -405,6 +416,17 @@ const MessageList = memo(
                           content={message.response_message}
                           fromUser={false}
                         />
+
+                        {/* Display image if present */}
+                        {message.image_url && (
+                          <div className="mt-2">
+                            <img
+                              src={message.image_url}
+                              alt="Message attachment"
+                              className="max-w-full max-h-[300px] rounded-md object-contain"
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-0 mt-1 sm:mt-2">
@@ -631,6 +653,7 @@ export function ChatWidget() {
           response_message: msgData.response_message,
           created_at: msgData.created_at,
           user_id: msgData.user_id,
+          image_url: msgData.image_url,
           timestamp: new Date(msgData.created_at).toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit",
@@ -710,28 +733,29 @@ export function ChatWidget() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const newFiles: FilePreview[] = Array.from(files).map((file) => {
-      let type = "file";
-      if (file.type.startsWith("image/")) {
-        type = "image";
-      } else if (file.type === "application/json") {
-        type = "json";
-      } else if (
-        file.type === "text/plain" ||
-        file.type === "text/markdown" ||
-        file.type.includes("document")
-      ) {
-        type = "document";
+    // Clear any existing files first
+    selectedFiles.forEach((file) => {
+      if (file.previewUrl) {
+        URL.revokeObjectURL(file.previewUrl);
       }
-
-      return {
-        file,
-        previewUrl: URL.createObjectURL(file),
-        type,
-      };
     });
 
-    setSelectedFiles((prev) => [...prev, ...newFiles]);
+    // Only take the first file (since we're restricting to single selection)
+    const file = files[0];
+
+    // Only allow image files
+    if (!file.type.startsWith("image/")) {
+      toast.error("Only image files are allowed");
+      return;
+    }
+
+    const newFile: FilePreview = {
+      file,
+      previewUrl: URL.createObjectURL(file),
+      type: "image",
+    };
+
+    setSelectedFiles([newFile]); // Replace existing files
     setIsPreviewMode(true);
 
     if (fileInputRef.current) {
@@ -912,12 +936,28 @@ export function ChatWidget() {
       status: "sending",
     };
 
+    // If we have an image, add it to the message preview
+    if (selectedFiles.length > 0) {
+      userMessage.image_url = selectedFiles[0].previewUrl;
+    }
+
     addMessage(userMessage);
     setPendingMessages((prev) => new Set(prev).add(userMessage._id));
+
+    // Prepare message data
+    const messageData =
+      selectedFiles.length > 0
+        ? {
+            message: inputValue,
+            image: selectedFiles[0].file,
+          }
+        : inputValue;
+
     resetTextarea();
     setIsTyping(true);
     trackChat.messageSent(inputValue.length);
-    sendMessageMutation(inputValue, {
+
+    sendMessageMutation(messageData, {
       onSuccess: (response) => {
         updateMessageStatus(userMessage._id, "sent");
         setPendingMessages((prev) => {
@@ -938,6 +978,8 @@ export function ChatWidget() {
               minute: "2-digit",
             }),
             status: "sent",
+            // Add the image URL if it exists in the response
+            image_url: response?.data?.image_url,
           };
 
           addMessage(aiMessage);

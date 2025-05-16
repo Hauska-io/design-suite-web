@@ -4,6 +4,7 @@ export interface Message {
   response_message?: string;
   created_at: string;
   user_id: string;
+  image_url?: string;
 }
 
 export interface SendMessageResponse {
@@ -11,6 +12,7 @@ export interface SendMessageResponse {
   message: string;
   data: {
     response: string;
+    image_url?: string;
   };
   meta: null;
 }

@@ -7,10 +7,32 @@ import {
 } from "../types/chat.types";
 
 export const chatService = {
-  async sendMessage(message: string): Promise<SendMessageResponse> {
+  async sendMessage(
+    message: string,
+    image?: File
+  ): Promise<SendMessageResponse> {
+    // If no image is provided, send as JSON
+    if (!image) {
+      const response = await chatApiClient.post<SendMessageResponse>(
+        "/chats/send-message",
+        { message }
+      );
+      return response.data;
+    }
+
+    // If image is provided, send as FormData
+    const formData = new FormData();
+    formData.append("message", message);
+    formData.append("image", image);
+
     const response = await chatApiClient.post<SendMessageResponse>(
       "/chats/send-message",
-      { message }
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
     );
     return response.data;
   },

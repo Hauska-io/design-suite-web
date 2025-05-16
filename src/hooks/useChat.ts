@@ -13,11 +13,21 @@ export const useGetMessages = () => {
   });
 };
 
+export interface SendMessageParams {
+  message: string;
+  image?: File;
+}
+
 export const useSendMessage = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (message: string) => chatService.sendMessage(message),
+    mutationFn: (params: SendMessageParams | string) => {
+      if (typeof params === "string") {
+        return chatService.sendMessage(params);
+      }
+      return chatService.sendMessage(params.message, params.image);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CHAT_KEYS.messages() });
     },

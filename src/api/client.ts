@@ -5,7 +5,7 @@ const isProd = import.meta.env.PROD;
 // TemporaryBase URLs for different services
 const API_URLS = {
   auth: "https://hauska-mvp-server-5zg4t.ondigitalocean.app",
-  chat: isProd ? "/chat-api" : "http://146.190.4.124:10231",
+  chat: isProd ? "/chat-api" : "http://146.190.4.124:10232",
   design: isProd ? "/design-api" : "http://146.190.4.124:10229",
 };
 

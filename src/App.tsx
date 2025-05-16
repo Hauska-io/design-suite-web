@@ -171,7 +171,7 @@ function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
               <Route
                 path="/"
                 element={
-                  <ProtectedRoute>
+                  isAuthenticated ? (
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                       <div className="col-span-1">
                         <UploadCard
@@ -190,7 +190,9 @@ function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
                         />
                       </div>
                     </div>
-                  </ProtectedRoute>
+                  ) : (
+                    <Navigate to="/register" replace />
+                  )
                 }
               />
             </Routes>

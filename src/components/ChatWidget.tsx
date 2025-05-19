@@ -31,6 +31,10 @@ import {
   useClearChat,
 } from "@/hooks/useChat";
 import { trackChat } from "@/lib/vercelAnalytics";
+import {
+  useChatContext,
+  FilePreview as ChatFilePreview,
+} from "@/lib/contexts/ChatContext";
 
 type DeleteMessageFunction = (messageId: string) => Promise<void>;
 
@@ -101,12 +105,6 @@ interface Message extends ApiMessage {
   status?: "sending" | "sent" | "error";
 }
 
-interface FilePreview {
-  file: File;
-  previewUrl: string;
-  type: string;
-}
-
 interface ChatInputProps {
   inputValue: string;
   setInputValue: (value: string) => void;
@@ -119,7 +117,7 @@ interface ChatInputProps {
   handleFileButtonClick: () => void;
   fileInputRef: React.RefObject<HTMLInputElement>;
   handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  selectedFiles: FilePreview[];
+  selectedFiles: ChatFilePreview[];
   renderFilePreview: () => React.ReactNode;
   isFullscreen: boolean;
 }
@@ -493,7 +491,7 @@ export function ChatWidget() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [selectedFiles, setSelectedFiles] = useState<FilePreview[]>([]);
+  const [selectedFiles, setSelectedFiles] = useState<ChatFilePreview[]>([]);
   const [, setIsPreviewMode] = useState(false);
   const [isFirstOpen, setIsFirstOpen] = useState(true);
   const [storedScrollPosition, setStoredScrollPosition] = useState(0);
@@ -508,6 +506,33 @@ export function ChatWidget() {
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const messagesPerPage = 10;
   const [shouldScrollToBottom, setShouldScrollToBottom] = useState(true);
+
+  // Get selectedChatFile from context
+  const { selectedChatFile, setSelectedChatFile } = useChatContext();
+
+  // Effect to handle selectedChatFile changes
+  useEffect(() => {
+    if (selectedChatFile) {
+      // Clear any existing files first
+      selectedFiles.forEach((file) => {
+        if (file.previewUrl) {
+          URL.revokeObjectURL(file.previewUrl);
+        }
+      });
+
+      // Add the selected file from context
+      setSelectedFiles([selectedChatFile]);
+      setIsPreviewMode(true);
+
+      // Open the chat if it's not already open
+      if (!isOpen) {
+        setIsOpen(true);
+      }
+
+      // Clear the context after setting the file
+      setSelectedChatFile(null);
+    }
+  }, [selectedChatFile, selectedFiles, isOpen, setSelectedChatFile]);
 
   const {
     data: messagesResponse,
@@ -749,7 +774,7 @@ export function ChatWidget() {
       return;
     }
 
-    const newFile: FilePreview = {
+    const newFile: ChatFilePreview = {
       file,
       previewUrl: URL.createObjectURL(file),
       type: "image",

@@ -3,6 +3,7 @@ import { TooltipProvider } from "./components/ui/tooltip.tsx";
 import { Analytics } from "@vercel/analytics/react";
 import App from "./App.tsx";
 import "./index.css";
+import { ChatProvider } from "./lib/contexts/ChatContext.tsx";
 // import * as Sentry from "@sentry/react";
 // import ErrorFallback from "./components/ErrorFallback";
 
@@ -24,8 +25,10 @@ import "./index.css";
 createRoot(document.getElementById("root")!).render(
   // <Sentry.ErrorBoundary fallback={ErrorFallback} showDialog>
   <TooltipProvider delayDuration={200}>
-    <App />
-    <Analytics />
+    <ChatProvider>
+      <App />
+      <Analytics />
+    </ChatProvider>
   </TooltipProvider>
   // </Sentry.ErrorBoundary>
 );

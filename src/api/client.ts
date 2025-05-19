@@ -1,13 +1,8 @@
 import axios, { AxiosInstance } from "axios";
 
-const isProd = import.meta.env.PROD;
-
-// TemporaryBase URLs for different services
-const API_URLS = {
-  auth: "https://hauska-mvp-server-5zg4t.ondigitalocean.app",
-  chat: isProd ? "/chat-api" : "http://146.190.4.124:10232",
-  design: isProd ? "/design-api" : "http://146.190.4.124:10229",
-};
+const BASE_API_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://stg-hauska-mvp-server-2cqa8.ondigitalocean.app";
 
 const createApiClient = (baseURL: string): AxiosInstance => {
   const client = axios.create({
@@ -78,9 +73,10 @@ const createApiClient = (baseURL: string): AxiosInstance => {
   return client;
 };
 
-export const authApiClient = createApiClient(API_URLS.auth);
-export const chatApiClient = createApiClient(API_URLS.chat);
-export const designApiClient = createApiClient(API_URLS.design);
+const apiClient = createApiClient(BASE_API_URL);
 
-const apiClient = authApiClient;
+export const authApiClient = apiClient;
+export const chatApiClient = apiClient;
+export const designApiClient = apiClient;
+
 export default apiClient;

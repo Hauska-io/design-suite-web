@@ -104,6 +104,7 @@ const ConfirmationModal = ({
 interface Message extends ApiMessage {
   timestamp: string;
   status?: "sending" | "sent" | "error";
+  hasImage?: boolean;
 }
 
 interface ChatInputProps {
@@ -360,7 +361,8 @@ const MessageList = memo(
                           />
                         </div>
                       ) : (
-                        isPending && (
+                        isPending &&
+                        message.hasImage && (
                           <div className="mt-2 mb-1 bg-slate-200 dark:bg-slate-700 rounded-md w-[200px] h-[150px] flex items-center justify-center">
                             <Loader2 className="h-8 w-8 animate-spin text-slate-500" />
                           </div>
@@ -724,6 +726,7 @@ export function ChatWidget() {
             minute: "2-digit",
           }),
           status: "sent" as const,
+          hasImage: msgData.image_url ? true : false,
         } as Message;
       });
 
@@ -1005,6 +1008,7 @@ export function ChatWidget() {
       user_id: "current",
       timestamp,
       status: "sending",
+      hasImage: selectedFiles.length > 0,
     };
 
     // We'll no longer add the preview URL directly to avoid showing it before server confirms
@@ -1058,6 +1062,7 @@ export function ChatWidget() {
             status: "sent",
             // Add the image URL if it exists in the response
             image_url: response?.data?.image_url,
+            hasImage: response?.data?.image_url ? true : false,
           };
 
           addMessage(aiMessage);

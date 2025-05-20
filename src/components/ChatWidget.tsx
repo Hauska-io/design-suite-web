@@ -12,6 +12,7 @@ import {
   FileJson,
   File,
   AlertCircle,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -132,6 +133,7 @@ interface MessageListProps {
   totalMessagesCount: number;
   displayedMessagesCount: number;
   handleDeleteMessage: DeleteMessageFunction;
+  handleImageClick: (imageUrl: string) => void;
 }
 
 const ChatInput = memo(
@@ -198,7 +200,10 @@ const ChatInput = memo(
 
               <button
                 type="submit"
-                disabled={!inputValue.trim() && selectedFiles.length === 0}
+                disabled={
+                  !inputValue.trim() ||
+                  (selectedFiles.length > 0 && !inputValue.trim())
+                }
                 className={cn(
                   "flex-shrink-0 rounded-full p-1.5 bg-blue-500 text-white",
                   "hover:bg-blue-600 transition-colors",
@@ -216,6 +221,39 @@ const ChatInput = memo(
 );
 ChatInput.displayName = "ChatInput";
 
+interface ImageViewerProps {
+  isOpen: boolean;
+  imageUrl: string;
+  onClose: () => void;
+}
+
+const ImageViewer = ({ isOpen, imageUrl, onClose }: ImageViewerProps) => {
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/90 z-[200] flex items-center justify-center animate-in fade-in-0 rounded-md px-4"
+      onClick={onClose}
+    >
+      <button
+        onClick={onClose}
+        className="absolute top-4 right-4 p-2 bg-black/50 rounded-full text-white hover:bg-black/70 transition-colors z-10"
+        aria-label="Close image viewer"
+      >
+        <XIcon className="w-6 h-6" />
+      </button>
+
+      <div className="max-w-[100vw] max-h-[100vh] relative">
+        <img
+          src={imageUrl}
+          alt="Enlarged view"
+          className="max-w-full max-h-[100vh] object-contain rounded-md"
+        />
+      </div>
+    </div>
+  );
+};
+
 const MessageList = memo(
   ({
     messages,
@@ -229,6 +267,7 @@ const MessageList = memo(
     hasMoreMessages,
     totalMessagesCount,
     displayedMessagesCount,
+    handleImageClick,
   }: MessageListProps & {
     isTyping: boolean;
     handleCopyMessage: (message: string) => void;
@@ -236,6 +275,7 @@ const MessageList = memo(
     hasMoreMessages: boolean;
     totalMessagesCount: number;
     displayedMessagesCount: number;
+    handleImageClick: (imageUrl: string) => void;
   }) => {
     return (
       <div
@@ -307,10 +347,28 @@ const MessageList = memo(
                       "flex justify-end items-end flex-col group w-full"
                     )}
                   >
-                    <div className="relative max-w-full">
+                    <div className="relative max-w-full flex flex-col items-end">
+                      {message.image_url ? (
+                        <div className="mt-2 mb-1">
+                          <img
+                            src={message.image_url}
+                            alt="Message attachment"
+                            className="max-w-full max-h-[250px] rounded-md object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                            onClick={() =>
+                              handleImageClick(message.image_url as string)
+                            }
+                          />
+                        </div>
+                      ) : (
+                        isPending && (
+                          <div className="mt-2 mb-1 bg-slate-200 dark:bg-slate-700 rounded-md w-[200px] h-[150px] flex items-center justify-center">
+                            <Loader2 className="h-8 w-8 animate-spin text-slate-500" />
+                          </div>
+                        )
+                      )}
                       <div
                         className={cn(
-                          "rounded-2xl px-4 pb-2 pt-1",
+                          "rounded-2xl px-4 pb-2 pt-1 w-fit",
                           isPending
                             ? "bg-black/20"
                             : isError
@@ -325,16 +383,6 @@ const MessageList = memo(
                           className="text-white"
                           fromUser={true}
                         />
-
-                        {message.image_url && (
-                          <div className="mt-2 mb-1">
-                            <img
-                              src={message.image_url}
-                              alt="Message attachment"
-                              className="max-w-full max-h-[300px] rounded-md object-contain"
-                            />
-                          </div>
-                        )}
 
                         <span className="text-xs text-end opacity-70 block mb-1 -mt-1">
                           {isPending && " • Sending..."}
@@ -414,17 +462,6 @@ const MessageList = memo(
                           content={message.response_message}
                           fromUser={false}
                         />
-
-                        {/* Display image if present */}
-                        {message.image_url && (
-                          <div className="mt-2">
-                            <img
-                              src={message.image_url}
-                              alt="Message attachment"
-                              className="max-w-full max-h-[300px] rounded-md object-contain"
-                            />
-                          </div>
-                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-0 mt-1 sm:mt-2">
@@ -506,6 +543,9 @@ export function ChatWidget() {
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const messagesPerPage = 10;
   const [shouldScrollToBottom, setShouldScrollToBottom] = useState(true);
+
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewedImageUrl, setViewedImageUrl] = useState("");
 
   // Get selectedChatFile from context
   const { selectedChatFile, setSelectedChatFile } = useChatContext();
@@ -908,6 +948,11 @@ export function ChatWidget() {
     });
   };
 
+  const handleImageClick = (imageUrl: string) => {
+    setViewedImageUrl(imageUrl);
+    setViewerOpen(true);
+  };
+
   const messageList = useMemo(() => {
     return (
       <MessageList
@@ -922,6 +967,7 @@ export function ChatWidget() {
         hasMoreMessages={hasMoreMessages}
         totalMessagesCount={messages.length}
         displayedMessagesCount={displayedMessages.length}
+        handleImageClick={handleImageClick}
       />
     );
   }, [
@@ -945,7 +991,7 @@ export function ChatWidget() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputValue.trim() && selectedFiles.length === 0) return;
+    if (inputValue.trim().length === 0 && selectedFiles.length === 0) return;
 
     const timestamp = new Date().toLocaleTimeString([], {
       hour: "2-digit",
@@ -961,11 +1007,7 @@ export function ChatWidget() {
       status: "sending",
     };
 
-    // If we have an image, add it to the message preview
-    if (selectedFiles.length > 0) {
-      userMessage.image_url = selectedFiles[0].previewUrl;
-    }
-
+    // We'll no longer add the preview URL directly to avoid showing it before server confirms
     addMessage(userMessage);
     setPendingMessages((prev) => new Set(prev).add(userMessage._id));
 
@@ -990,6 +1032,17 @@ export function ChatWidget() {
           newSet.delete(userMessage._id);
           return newSet;
         });
+
+        // Update the user message with the image URL if it's in the response
+        if (response?.data?.image_url) {
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg._id === userMessage._id
+                ? { ...msg, image_url: response.data.image_url }
+                : msg
+            )
+          );
+        }
 
         if (response?.data?.response) {
           const aiMessage: Message = {
@@ -1168,6 +1221,12 @@ export function ChatWidget() {
           selectedFiles={selectedFiles}
           renderFilePreview={renderFilePreview}
           isFullscreen={isFullscreen}
+        />
+
+        <ImageViewer
+          isOpen={viewerOpen}
+          imageUrl={viewedImageUrl}
+          onClose={() => setViewerOpen(false)}
         />
 
         <ConfirmationModal

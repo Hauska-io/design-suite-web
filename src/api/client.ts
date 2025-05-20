@@ -4,6 +4,8 @@ const BASE_API_URL =
   import.meta.env.VITE_API_BASE_URL ||
   "https://stg-hauska-mvp-server-2cqa8.ondigitalocean.app";
 
+const CHAT_API_URL = "http://146.190.4.124:10232";
+
 const createApiClient = (baseURL: string): AxiosInstance => {
   const client = axios.create({
     baseURL,
@@ -74,9 +76,10 @@ const createApiClient = (baseURL: string): AxiosInstance => {
 };
 
 const apiClient = createApiClient(BASE_API_URL);
+const chatClient = createApiClient(CHAT_API_URL);
 
 export const authApiClient = apiClient;
-export const chatApiClient = apiClient;
+export const chatApiClient = chatClient;
 export const designApiClient = apiClient;
 
 export default apiClient;

@@ -104,7 +104,7 @@ function MarkdownMessageComponent({
     },
     ol({ children }) {
       return (
-        <ol className="list-decimal pl-6 my-3 space-y-2 marker:text-black dark:marker:text-white">
+        <ol className="list-decimal pl-4 my-3 space-y-2 marker:text-black dark:marker:text-white">
           {children}
         </ol>
       );
@@ -113,16 +113,16 @@ function MarkdownMessageComponent({
       return (
         <li className="my-1 flex items-start">
           <span
-            className={`mr-2 h-[6px] w-[6px] rounded-full mt-2 flex-shrink-0 ${
+            className={`mr-2 h-[6px] w-[6px] rounded-full mt-2.5 flex-shrink-0 ${
               fromUser ? "bg-white" : "bg-black dark:bg-white"
             }`}
           />
-          <span className="flex-1 leading-6">{children}</span>
+          <span className="flex-1 ">{children}</span>
         </li>
       );
     },
     p({ children }) {
-      return <p className="mb-4 last:mb-2">{children}</p>;
+      return <span className="mb-4 last:mb-2">{children}</span>;
     },
     h1({ children }) {
       return <h1 className="text-xl font-bold mt-6 mb-3">{children}</h1>;

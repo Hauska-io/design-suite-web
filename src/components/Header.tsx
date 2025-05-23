@@ -33,12 +33,12 @@ export default function Header({
     <header className="flex justify-between items-center mb-8">
       <div className="flex items-center gap-2">
         <img
-          src="/hauska-io-dark.png"
+          src="/hauska-io-black.svg"
           alt="Hauska Design API"
           className="w-40 sm:w-48 dark:hidden hidden md:block"
         />
         <img
-          src="/hauska-io-white.png"
+          src="/hauska-io-white.svg"
           alt="Hauska Design API"
           className="w-40 sm:w-48 hidden md:block"
         />

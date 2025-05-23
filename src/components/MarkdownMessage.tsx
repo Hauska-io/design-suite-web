@@ -11,12 +11,31 @@ interface MarkdownMessageProps {
   content: string;
   className?: string;
   fromUser?: boolean;
+  citations?: string[];
 }
+
+const processContentWithCitations = (content: string, citations?: string[]) => {
+  if (!citations || citations.length === 0) {
+    return content;
+  }
+
+  return content.replace(/\[(\d+)\]/g, (match, number) => {
+    const citationIndex = parseInt(number) - 1;
+    const url = citations[citationIndex];
+
+    if (url) {
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-blue-500 dark:text-blue-400 hover:underline hover:text-blue-600 dark:hover:text-blue-300 transition-colors" title="Citation ${number}: ${url}">[${number}]</a>`;
+    }
+
+    return match;
+  });
+};
 
 function MarkdownMessageComponent({
   content,
   className,
   fromUser,
+  citations,
 }: MarkdownMessageProps) {
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
@@ -94,11 +113,11 @@ function MarkdownMessageComponent({
       return (
         <li className="my-1 flex items-start">
           <span
-            className={` mr-2 h-[5px] w-[5px] rounded-full mt-3 ${
+            className={`mr-2 h-[6px] w-[6px] rounded-full mt-2 flex-shrink-0 ${
               fromUser ? "bg-white" : "bg-black dark:bg-white"
             }`}
           />
-          <span className="flex-1">{children}</span>
+          <span className="flex-1 leading-6">{children}</span>
         </li>
       );
     },
@@ -176,18 +195,19 @@ function MarkdownMessageComponent({
   return (
     <div
       className={cn(
-        "prose dark:prose-invert max-w-none prose-p:my-2 prose-headings:mt-4 prose-headings:mb-2 px-1",
+        "prose dark:prose-invert max-w-none prose-p:my-2 prose-headings:mt-4 prose-headings:mb-2 px-1 break-words overflow-wrap-anywhere word-wrap-break-word",
         fromUser &&
           "text-white prose-headings:text-white prose-p:text-white prose-li:text-white prose-strong:text-white prose-em:text-white",
         className
       )}
+      style={{ wordWrap: "break-word", overflowWrap: "anywhere" }}
     >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, rehypeSanitize]}
         components={components}
       >
-        {content}
+        {processContentWithCitations(content, citations)}
       </ReactMarkdown>
     </div>
   );

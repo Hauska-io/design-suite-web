@@ -8,9 +8,6 @@ import {
   MinusIcon,
   SendHorizonal,
   X as XIcon,
-  FileText,
-  FileJson,
-  File,
   AlertCircle,
   Loader2,
 } from "lucide-react";
@@ -36,6 +33,13 @@ import {
   useChatContext,
   FilePreview as ChatFilePreview,
 } from "@/lib/contexts/ChatContext";
+import {
+  getFileIcon,
+  getFileType,
+  getSupportedFileTypes,
+  isFileSupported,
+} from "@/lib/utils";
+import { FaExternalLinkAlt } from "react-icons/fa";
 
 type DeleteMessageFunction = (messageId: string) => Promise<void>;
 
@@ -104,7 +108,7 @@ const ConfirmationModal = ({
 interface Message extends ApiMessage {
   timestamp: string;
   status?: "sending" | "sent" | "error";
-  hasImage?: boolean;
+  hasFile?: boolean;
 }
 
 interface ChatInputProps {
@@ -185,7 +189,7 @@ const ChatInput = memo(
                 className="hidden"
                 onChange={handleFileChange}
                 multiple={false}
-                accept="image/jpeg,image/jpg,image/png,image/gif"
+                accept={getSupportedFileTypes()}
               />
               <button
                 type="button"
@@ -340,6 +344,8 @@ const MessageList = memo(
             const isPending = pendingMessages.has(message._id);
             const isError = message.status === "error";
 
+            console.log(message);
+
             return (
               <div key={message._id} data-id={message._id}>
                 {message.query_message && (
@@ -349,7 +355,45 @@ const MessageList = memo(
                     )}
                   >
                     <div className="relative max-w-full flex flex-col items-end">
-                      {message.image_url ? (
+                      {message.document_url ? (
+                        <div className="flex mt-2 mb-1 max-w-full">
+                          <a
+                            href={message.document_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-700/50 rounded-lg border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors max-w-full"
+                          >
+                            <div className="flex-shrink-0">
+                              <img
+                                src={getFileIcon(
+                                  message.file_name || "",
+                                  message.file_type
+                                )}
+                                alt="File icon"
+                                className="w-10 h-10 object-contain"
+                                onError={(e) => {
+                                  // Fallback to text icon if image fails to load
+                                  (e.target as HTMLImageElement).src =
+                                    "/icons/TXT.svg";
+                                }}
+                              />
+                            </div>
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                                {message.file_name || "Document"}
+                              </p>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 capitalize">
+                                {message.file_type?.split("/")[1] ||
+                                  message.file_type ||
+                                  "Unknown type"}
+                              </p>
+                            </div>
+                            <div className="flex-shrink-0 opacity-70 mr-2">
+                              <FaExternalLinkAlt />
+                            </div>
+                          </a>
+                        </div>
+                      ) : message.image_url ? (
                         <div className="mt-2 mb-1">
                           <img
                             src={message.image_url}
@@ -362,7 +406,7 @@ const MessageList = memo(
                         </div>
                       ) : (
                         isPending &&
-                        message.hasImage && (
+                        message.hasFile && (
                           <div className="mt-2 mb-1 bg-slate-200 dark:bg-slate-700 rounded-md w-[200px] h-[150px] flex items-center justify-center">
                             <Loader2 className="h-8 w-8 animate-spin text-slate-500" />
                           </div>
@@ -457,12 +501,13 @@ const MessageList = memo(
                     <div className="relative max-w-[100%]">
                       <div
                         className={cn(
-                          "w-full rounded-2xl px-4 py-3 bg-slate-100 dark:bg-slate-600 rounded-bl-sm break-words"
+                          "w-full rounded-2xl px-4 py-3 bg-slate-100 dark:bg-slate-600 rounded-bl-sm break-words overflow-hidden"
                         )}
                       >
                         <MarkdownMessage
                           content={message.response_message}
                           fromUser={false}
+                          citations={message.citations}
                         />
                       </div>
                     </div>
@@ -721,12 +766,16 @@ export function ChatWidget() {
           created_at: msgData.created_at,
           user_id: msgData.user_id,
           image_url: msgData.image_url,
+          citations: msgData.citations,
+          document_url: msgData.document_url,
+          file_name: msgData.file_name,
+          file_type: msgData.file_type,
           timestamp: new Date(msgData.created_at).toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit",
           }),
           status: "sent" as const,
-          hasImage: msgData.image_url ? true : false,
+          hasFile: msgData.image_url ? true : false,
         } as Message;
       });
 
@@ -811,16 +860,25 @@ export function ChatWidget() {
     // Only take the first file (since we're restricting to single selection)
     const file = files[0];
 
-    // Only allow image files
-    if (!file.type.startsWith("image/")) {
-      toast.error("Only image files are allowed");
+    // Check if file is supported (images and documents)
+    if (!isFileSupported(file)) {
+      toast.error(
+        "Only image and document files are supported (PDF, DOC, DOCX, TXT, CSV, JSON, etc.)"
+      );
       return;
     }
 
+    const detectedFileType = getFileType(file);
+
     const newFile: ChatFilePreview = {
       file,
-      previewUrl: URL.createObjectURL(file),
-      type: "image",
+      previewUrl: detectedFileType === "image" ? URL.createObjectURL(file) : "",
+      type:
+        detectedFileType === "image"
+          ? "image"
+          : detectedFileType === "document"
+          ? "document"
+          : "unknown",
     };
 
     setSelectedFiles([newFile]); // Replace existing files
@@ -858,21 +916,25 @@ export function ChatWidget() {
       >
         {selectedFiles.slice(0, 5).map((file, index) => (
           <div
-            key={file.previewUrl}
+            key={file.previewUrl || file.file.name}
             className="group relative bg-white dark:bg-card p-2 px-2.5 rounded-md flex items-center gap-2 flex-shrink-0"
           >
-            {file.type === "image" ? (
+            {file.type === "image" && file.previewUrl ? (
               <img
                 src={file.previewUrl}
                 alt={file.file.name}
                 className="w-7 h-7 object-cover rounded"
               />
-            ) : file.type === "json" ? (
-              <FileJson className="w-7 h-7 text-blue-500" />
-            ) : file.type === "document" ? (
-              <FileText className="w-7 h-7 text-blue-500" />
             ) : (
-              <File className="w-7 h-7 text-blue-500" />
+              <img
+                src={getFileIcon(file.file.name, file.file.type)}
+                alt="File icon"
+                className="w-7 h-7 object-contain"
+                onError={(e) => {
+                  // Fallback to text icon if image fails to load
+                  (e.target as HTMLImageElement).src = "/icons/TXT.svg";
+                }}
+              />
             )}
             <span className="text-sm max-w-[120px] truncate">
               {file.file.name}
@@ -1008,7 +1070,7 @@ export function ChatWidget() {
       user_id: "current",
       timestamp,
       status: "sending",
-      hasImage: selectedFiles.length > 0,
+      hasFile: selectedFiles.length > 0,
     };
 
     // We'll no longer add the preview URL directly to avoid showing it before server confirms
@@ -1062,7 +1124,8 @@ export function ChatWidget() {
             status: "sent",
             // Add the image URL if it exists in the response
             image_url: response?.data?.image_url,
-            hasImage: response?.data?.image_url ? true : false,
+            hasFile: response?.data?.image_url ? true : false,
+            citations: response?.data?.citations,
           };
 
           addMessage(aiMessage);

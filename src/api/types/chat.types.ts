@@ -5,6 +5,10 @@ export interface Message {
   created_at: string;
   user_id: string;
   image_url?: string;
+  citations?: string[];
+  document_url?: string;
+  file_name?: string;
+  file_type?: string;
 }
 
 export interface SendMessageResponse {
@@ -13,6 +17,7 @@ export interface SendMessageResponse {
   data: {
     response: string;
     image_url?: string;
+    citations?: string[];
   };
   meta: null;
 }

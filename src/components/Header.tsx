@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Info, LogOut } from "lucide-react";
-import { DesignGuidelinesDialog } from "./DesignGuidelinesDialog";
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import ThemeToggle from "./ThemeToggle";
+import DesignGuidelinesDialog from "./DesignGuidelinesDialog";
 
 export default function Header({
   setRunTour,
@@ -87,7 +87,7 @@ export default function Header({
               <TooltipTrigger asChild>
                 <Button
                   variant="outline"
-                  className="flex items-center gap-2 border hover:bg-muted-foreground/5 transition-colors w-10"
+                  className="flex items-center gap-2 border hover:bg-muted-foreground/5 transition-colors w-10 h-full"
                   onClick={startTour}
                 >
                   <Info />

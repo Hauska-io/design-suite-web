@@ -117,12 +117,12 @@ function MarkdownMessageComponent({
               fromUser ? "bg-white" : "bg-black dark:bg-white"
             }`}
           />
-          <span className="flex-1 ">{children}</span>
+          <div className="flex-1 [&>p]:mb-0 [&>p]:mt-0">{children}</div>
         </li>
       );
     },
     p({ children }) {
-      return <span className="mb-4 last:mb-2">{children}</span>;
+      return <p className="mb-4 last:mb-2">{children}</p>;
     },
     h1({ children }) {
       return <h1 className="text-xl font-bold mt-6 mb-3">{children}</h1>;

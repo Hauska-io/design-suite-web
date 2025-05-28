@@ -344,8 +344,6 @@ const MessageList = memo(
             const isPending = pendingMessages.has(message._id);
             const isError = message.status === "error";
 
-            console.log(message);
-
             return (
               <div key={message._id} data-id={message._id}>
                 {message.query_message && (
@@ -1170,7 +1168,7 @@ export function ChatWidget() {
         className={cn(
           isFullscreen
             ? "fixed inset-4 md:inset-8 w-auto h-auto"
-            : "fixed inset-4 z-50 md:bottom-24 md:right-4 md:left-auto md:max-w-[92vw] sm:w-[450px] max-h-[89vh] h-[87.5%] rounded-xl md:min-h-[600px]",
+            : "fixed inset-0 z-50 md:bottom-24 md:right-4 md:left-auto md:max-w-[92vw] sm:w-[450px]  md:min-h-[600px]",
           "bg-white dark:bg-card border md:rounded-lg shadow-xl",
           "flex flex-col z-50",
           "transition-all duration-500 ease-in-out transform",

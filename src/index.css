@@ -71,6 +71,10 @@
   z-index: -1;
 }
 
+#launcher {
+  z-index: 40 !important;
+}
+
 @layer base {
   * {
     @apply border-border;

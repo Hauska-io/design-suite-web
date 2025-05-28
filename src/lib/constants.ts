@@ -51,4 +51,14 @@ export const joyrideSteps: any = [
       },
     },
   },
+  {
+    target: "#launcher",
+    content:
+      "For additional support and help, you can access our Zendesk help center using this widget.",
+    styles: {
+      spotlight: {
+        borderRadius: "50%",
+      },
+    },
+  },
 ];

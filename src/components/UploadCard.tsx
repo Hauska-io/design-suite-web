@@ -670,379 +670,60 @@ export default function UploadCard({
             </div>
           )}
 
-          {designType !== "style-transfer" && (
-            <div className="space-y-2 design-prompt">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="promptInput" className="font-semibold">
-                  Design Prompt
+          {designType !== "style-transfer" &&
+            designType !== "render-enhancer" && (
+              <div className="space-y-2 design-prompt">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="promptInput" className="font-semibold">
+                    Design Prompt
+                  </Label>
+                  <p
+                    className={`text-xs text-muted-foreground text-right ${
+                      prompt.length > 490 ? "text-red-500" : ""
+                    }`}
+                  >
+                    {prompt.length}/500 characters
+                  </p>
+                </div>
+
+                <Textarea
+                  disabled={isLoading}
+                  id="promptInput"
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value.substring(0, 500))}
+                  className="resize-none bg-background"
+                  placeholder="Transform an existing architectural blueprint into a modern, AI-enhanced design with sleek geometric lines and a vibrant neon finish..."
+                  rows={4}
+                  maxLength={500}
+                />
+              </div>
+            )}
+
+          {designType !== "render-enhancer" && (
+            <div className="py-2 custom-settings">
+              <div
+                onClick={() => setShowAdvanced(!showAdvanced)}
+                className="flex items-center gap-2 cursor-pointer"
+              >
+                <Label className="flex items-center gap-2 font-semibold text-md">
+                  Customization Settings
                 </Label>
-                <p
-                  className={`text-xs text-muted-foreground text-right ${
-                    prompt.length > 490 ? "text-red-500" : ""
-                  }`}
-                >
-                  {prompt.length}/500 characters
-                </p>
+                {showAdvanced ? (
+                  <ChevronUpIcon className="w-4 h-4" />
+                ) : (
+                  <ChevronDownIcon className="w-4 h-4" />
+                )}
               </div>
 
-              <Textarea
-                disabled={isLoading}
-                id="promptInput"
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value.substring(0, 500))}
-                className="resize-none bg-background"
-                placeholder="Transform an existing architectural blueprint into a modern, AI-enhanced design with sleek geometric lines and a vibrant neon finish..."
-                rows={4}
-                maxLength={500}
-              />
-            </div>
-          )}
-
-          <div className="py-2 custom-settings">
-            <div
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              className="flex items-center gap-2 cursor-pointer"
-            >
-              <Label className="flex items-center gap-2 font-semibold text-md">
-                Customization Settings
-              </Label>
-              {showAdvanced ? (
-                <ChevronUpIcon className="w-4 h-4" />
-              ) : (
-                <ChevronDownIcon className="w-4 h-4" />
-              )}
-            </div>
-
-            {showAdvanced && (
-              <div className="space-y-6 mt-6">
-                <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Render Enhancer Specific Parameters */}
-                  {designType === "render-enhancer" && (
-                    <>
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="flex items-center mb-2.5">
-                          <Label className="text-sm">Geometry</Label>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="ml-2">
-                                <HelpCircle className="w-4 h-4 text-slate-500" />
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent className="w-72">
-                              Adjusts focus on geometric shapes. Higher values
-                              create angular designs; lower values make them
-                              softer.
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                        <Slider
-                          disabled={isLoading}
-                          value={geometry}
-                          onValueChange={handleGeometryChange}
-                          min={0}
-                          max={1}
-                          step={0.1}
-                        />
-                        <div className="flex justify-between px-[2px] mt-2.5">
-                          <span className="text-xs text-slate-500">0</span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.2
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.4
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.6
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.8
-                          </span>
-                          <span className="text-xs text-slate-500">1</span>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="flex items-center mb-2.5">
-                          <Label className="text-sm">Creativity</Label>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="ml-2">
-                                <HelpCircle className="w-4 h-4 text-slate-500" />
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent className="w-72">
-                              Controls AI creativity. Higher values make designs
-                              more unique; lower values keep them conventional.
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                        <Slider
-                          disabled={isLoading}
-                          value={creativity}
-                          onValueChange={handleCreativityChange}
-                          min={0}
-                          max={1}
-                          step={0.1}
-                        />
-                        <div className="flex justify-between px-[2px] mt-2.5">
-                          <span className="text-xs text-slate-500">0</span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.2
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.4
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.6
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.8
-                          </span>
-                          <span className="text-xs text-slate-500">1</span>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="flex items-center mb-2.5">
-                          <Label className="text-sm">Dynamic</Label>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="ml-2">
-                                <HelpCircle className="w-4 h-4 text-slate-500" />
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent className="w-72">
-                              Sets design energy. Higher values add movement;
-                              lower values keep it static.
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                        <Slider
-                          disabled={isLoading}
-                          value={dynamic}
-                          onValueChange={handleDynamicChange}
-                          min={0}
-                          max={10}
-                          step={1}
-                        />
-                        <div className="flex justify-between px-[2px] mt-2.5">
-                          <span className="text-xs text-slate-500">0</span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            2
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            4
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            6
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            8
-                          </span>
-                          <span className="text-xs text-slate-500">10</span>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="flex items-center mb-2.5">
-                          <Label className="text-sm">Sharpen</Label>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="ml-2">
-                                <HelpCircle className="w-4 h-4 text-slate-500" />
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent className="w-72">
-                              Adjusts detail sharpness. Higher values make it
-                              crisper; lower values soften it.
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                        <Slider
-                          disabled={isLoading}
-                          value={sharpen}
-                          onValueChange={handleSharpenChange}
-                          min={0}
-                          max={1}
-                          step={0.1}
-                        />
-                        <div className="flex justify-between px-[2px] mt-2.5">
-                          <span className="text-xs text-slate-500">0</span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.2
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.4
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.6
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.8
-                          </span>
-                          <span className="text-xs text-slate-500">1</span>
-                        </div>
-                      </div>
-
-                      <div className={`col-span-2`}>
-                        <div className="space-y-2">
-                          <div className="flex items-center">
-                            <Label className="text-sm">Seed</Label>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <div className="ml-2">
-                                  <HelpCircle className="w-4 h-4 text-slate-500" />
-                                </div>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                Unique number for design variation. Change it to
-                                get a new result with the same settings.
-                              </TooltipContent>
-                            </Tooltip>
-                          </div>
-                          <div className="relative">
-                            <Input
-                              type="text"
-                              value={seed.toString()}
-                              onChange={handleSeedChange}
-                              className="w-full pr-10"
-                              placeholder="453463"
-                              disabled={isLoading}
-                            />
-                            <button
-                              onClick={handleRandomSeed}
-                              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded transition-colors"
-                              type="button"
-                            >
-                              <Shuffle className="w-4 h-4 text-slate-500" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {(designType === "interior" || designType === "exterior") && (
-                    <>
-                      <div className="col-span-2">
-                        <div className="flex items-center mb-2.5">
-                          <Label className="text-sm">Geometric Input</Label>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="ml-2">
-                                <HelpCircle className="w-4 h-4 text-slate-500" />
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent className="w-72">
-                              Adjusts focus on geometric shapes. Higher values
-                              create angular designs; lower values make them
-                              softer.
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                        <Slider
-                          disabled={isLoading}
-                          value={geometry_input}
-                          onValueChange={handleGeometryInputChange}
-                          min={0}
-                          max={100}
-                          step={1}
-                        />
-                        <div className="flex justify-between px-[2px] mt-2.5">
-                          <span className="text-xs text-slate-500">0</span>
-                          <span className="text-xs text-slate-500">25</span>
-                          <span className="text-xs text-slate-500">50</span>
-                          <span className="text-xs text-slate-500">75</span>
-                          <span className="text-xs text-slate-500">100</span>
-                        </div>
-                      </div>
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="space-y-2">
-                          <Label className="text-sm">Image Type</Label>
-                          <Select
-                            disabled={isLoading}
-                            value={imageType}
-                            onValueChange={handleImageTypeChange}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select image type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="3dmass">
-                                3D Mass Model
-                              </SelectItem>
-                              <SelectItem value="drawing">
-                                Architectural Drawing
-                              </SelectItem>
-                              <SelectItem value="wireframe">
-                                Wireframe
-                              </SelectItem>
-                              <SelectItem value="construction">
-                                Construction
-                              </SelectItem>
-                              <SelectItem value="photo">
-                                Photorealistic
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="space-y-2">
-                          <Label className="text-sm">Processing Scenario</Label>
-                          <Select
-                            disabled={isLoading}
-                            value={scenario}
-                            onValueChange={handleScenarioChange}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select scenario" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="exact">Precise</SelectItem>
-                              <SelectItem value="creative">Creative</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="space-y-2">
-                          <Label className="text-sm">Rendering Style</Label>
-                          <Select
-                            disabled={isLoading}
-                            value={renderStyle}
-                            onValueChange={handleRenderStyleChange}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select style" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="realistic">
-                                Photorealistic
-                              </SelectItem>
-                              <SelectItem value="cgi">CGI Style</SelectItem>
-                              <SelectItem value="night">Nighttime</SelectItem>
-                              <SelectItem value="sketch">
-                                Hand-drawn Sketch
-                              </SelectItem>
-                              <SelectItem value="watercolor">
-                                Watercolor
-                              </SelectItem>
-                              <SelectItem value="illustration">
-                                Illustration
-                              </SelectItem>
-                              <SelectItem value="none">No Style</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="space-y-2">
-                          <div className="flex items-center mb-2.5 mt-0.5">
-                            <Label className="text-sm">Render Quality</Label>
+              {showAdvanced && (
+                <div className="space-y-6 mt-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Render Enhancer Specific Parameters */}
+                    {(designType as string) === "render-enhancer" && (
+                      <>
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="flex items-center mb-2.5">
+                            <Label className="text-sm">Geometry</Label>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <div className="ml-2">
@@ -1050,33 +731,41 @@ export default function UploadCard({
                                 </div>
                               </TooltipTrigger>
                               <TooltipContent className="w-72">
-                                Best quality will take longer to render, low
-                                quality will render faster.
+                                Adjusts focus on geometric shapes. Higher values
+                                create angular designs; lower values make them
+                                softer.
                               </TooltipContent>
                             </Tooltip>
                           </div>
-                          <Select
+                          <Slider
                             disabled={isLoading}
-                            value={renderspeed}
-                            onValueChange={handleRenderspeedChange}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select render quality" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="best">Best</SelectItem>
-                              <SelectItem value="high">High</SelectItem>
-                              <SelectItem value="medium">Medium</SelectItem>
-                              <SelectItem value="low">Low</SelectItem>
-                            </SelectContent>
-                          </Select>
+                            value={geometry}
+                            onValueChange={handleGeometryChange}
+                            min={0}
+                            max={1}
+                            step={0.1}
+                          />
+                          <div className="flex justify-between px-[2px] mt-2.5">
+                            <span className="text-xs text-slate-500">0</span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.2
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.4
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.6
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.8
+                            </span>
+                            <span className="text-xs text-slate-500">1</span>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className={`col-span-2`}>
-                        <div className="space-y-2">
-                          <div className="flex items-center">
-                            <Label className="text-sm">Seed</Label>
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="flex items-center mb-2.5">
+                            <Label className="text-sm">Creativity</Label>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <div className="ml-2">
@@ -1084,217 +773,122 @@ export default function UploadCard({
                                 </div>
                               </TooltipTrigger>
                               <TooltipContent className="w-72">
-                                Unique number for design variation. Change it to
-                                get a new result with the same settings.
+                                Controls AI creativity. Higher values make
+                                designs more unique; lower values keep them
+                                conventional.
                               </TooltipContent>
                             </Tooltip>
                           </div>
-                          <div className="relative">
-                            <Input
-                              type="text"
-                              value={seed.toString()}
-                              onChange={handleSeedChange}
-                              className="w-full pr-10"
-                              placeholder="453463"
-                              disabled={isLoading}
-                            />
-                            <button
-                              onClick={handleRandomSeed}
-                              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded transition-colors"
-                              type="button"
-                            >
-                              <Shuffle className="w-4 h-4 text-slate-500" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2">
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <Label className="text-sm">Negative Prompt</Label>
-                            <p className="text-xs text-muted-foreground text-right">
-                              {negativePrompt.length}/200 characters
-                            </p>
-                          </div>
-                          <Textarea
+                          <Slider
                             disabled={isLoading}
-                            value={negativePrompt}
-                            onChange={handleNegativePromptChange}
-                            className="resize-none bg-background"
-                            placeholder="Elements to exclude from generation..."
-                            rows={2}
-                            maxLength={200}
+                            value={creativity}
+                            onValueChange={handleCreativityChange}
+                            min={0}
+                            max={1}
+                            step={0.1}
                           />
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Style Transfer Specific Parameters */}
-                  {designType === "style-transfer" && (
-                    <>
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="flex items-center mb-2.5">
-                          <Label className="text-sm">Structure</Label>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="ml-2">
-                                <HelpCircle className="w-4 h-4 text-slate-500" />
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              How much of the original structure to preserve
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                        <Slider
-                          disabled={isLoading}
-                          value={structure}
-                          onValueChange={handleStructureChange}
-                          min={0}
-                          max={1}
-                          step={0.05}
-                        />
-                        <div className="flex justify-between px-[2px] mt-2.5">
-                          <span className="text-xs text-slate-500">0</span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.2
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.4
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.6
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.8
-                          </span>
-                          <span className="text-xs text-slate-500">1</span>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="flex items-center mb-2.5">
-                          <Label className="text-sm">
-                            Reference Image Weight
-                          </Label>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="ml-2">
-                                <HelpCircle className="w-4 h-4 text-slate-500" />
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              How strongly to apply the reference image style
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                        <Slider
-                          disabled={isLoading}
-                          value={refimgweight}
-                          onValueChange={handleRefImgWeightChange}
-                          min={0}
-                          max={1}
-                          step={0.05}
-                        />
-                        <div className="flex justify-between px-[2px] mt-2.5">
-                          <span className="text-xs text-slate-500">0</span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.2
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.4
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.6
-                          </span>
-                          <span className="text-xs text-slate-500 -translate-x-[10%]">
-                            0.8
-                          </span>
-                          <span className="text-xs text-slate-500">1</span>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2">
-                        <div className="space-y-2 design-prompt">
-                          <div className="flex items-center justify-between mt-2">
-                            <Label htmlFor="promptInput" className="text-sm">
-                              Style Transfer Prompt
-                            </Label>
-                            <p
-                              className={`text-xs text-muted-foreground text-right ${
-                                prompt.length > 490 ? "text-red-500" : ""
-                              }`}
-                            >
-                              {prompt.length}/500 characters
-                            </p>
+                          <div className="flex justify-between px-[2px] mt-2.5">
+                            <span className="text-xs text-slate-500">0</span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.2
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.4
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.6
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.8
+                            </span>
+                            <span className="text-xs text-slate-500">1</span>
                           </div>
+                        </div>
 
-                          <Textarea
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="flex items-center mb-2.5">
+                            <Label className="text-sm">Dynamic</Label>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="ml-2">
+                                  <HelpCircle className="w-4 h-4 text-slate-500" />
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent className="w-72">
+                                Sets design energy. Higher values add movement;
+                                lower values keep it static.
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                          <Slider
                             disabled={isLoading}
-                            id="promptStyleTransferInput"
-                            value={prompt}
-                            onChange={(e) =>
-                              setPrompt(e.target.value.substring(0, 500))
-                            }
-                            className="resize-none bg-background"
-                            placeholder="Description to guide the style transfer..."
-                            rows={3}
-                            maxLength={500}
+                            value={dynamic}
+                            onValueChange={handleDynamicChange}
+                            min={0}
+                            max={10}
+                            step={1}
                           />
-                        </div>
-                      </div>
-
-                      {/* Negative Prompt for Style Transfer - placed right after the prompt */}
-                      <div className="col-span-2">
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <Label className="text-sm">Negative Prompt</Label>
-                            <p className="text-xs text-muted-foreground text-right">
-                              {negativePrompt.length}/200 characters
-                            </p>
+                          <div className="flex justify-between px-[2px] mt-2.5">
+                            <span className="text-xs text-slate-500">0</span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              2
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              4
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              6
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              8
+                            </span>
+                            <span className="text-xs text-slate-500">10</span>
                           </div>
-                          <Textarea
+                        </div>
+
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="flex items-center mb-2.5">
+                            <Label className="text-sm">Sharpen</Label>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="ml-2">
+                                  <HelpCircle className="w-4 h-4 text-slate-500" />
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent className="w-72">
+                                Adjusts detail sharpness. Higher values make it
+                                crisper; lower values soften it.
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                          <Slider
                             disabled={isLoading}
-                            value={negativePrompt}
-                            onChange={handleNegativePromptChange}
-                            className="resize-none bg-background"
-                            placeholder="Elements to exclude from generation..."
-                            rows={2}
-                            maxLength={200}
+                            value={sharpen}
+                            onValueChange={handleSharpenChange}
+                            min={0}
+                            max={1}
+                            step={0.1}
                           />
-                        </div>
-                      </div>
-
-                      {/* Style Mode and Seed in a flex row */}
-                      <div className="col-span-2">
-                        <div className="flex flex-row gap-4">
-                          <div className="flex-1 space-y-2 -mt-1">
-                            <Label className="text-sm">Style Mode</Label>
-                            <Select
-                              disabled={isLoading}
-                              value={styleMode}
-                              onValueChange={handleStyleModeChange}
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select style mode" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="auto">Auto</SelectItem>
-                                <SelectItem value="balanced">
-                                  Balanced
-                                </SelectItem>
-                                <SelectItem value="content">
-                                  Content-focused
-                                </SelectItem>
-                                <SelectItem value="style">
-                                  Style-focused
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
+                          <div className="flex justify-between px-[2px] mt-2.5">
+                            <span className="text-xs text-slate-500">0</span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.2
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.4
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.6
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.8
+                            </span>
+                            <span className="text-xs text-slate-500">1</span>
                           </div>
-                          <div className="flex-1 space-y-2">
+                        </div>
+
+                        <div className={`col-span-2`}>
+                          <div className="space-y-2">
                             <div className="flex items-center">
                               <Label className="text-sm">Seed</Label>
                               <Tooltip>
@@ -1328,170 +922,595 @@ export default function UploadCard({
                             </div>
                           </div>
                         </div>
-                      </div>
-                    </>
-                  )}
+                      </>
+                    )}
 
-                  {designType === "virtual-staging" && (
-                    <>
-                      <div className="col-span-2">
-                        <div className="space-y-2">
-                          <Label className="text-sm">Reference Image</Label>
-                          <div
-                            className="rounded-lg border border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors bg-background duration-0 upload-image"
-                            onDragOver={handleDragOver}
-                            onDrop={handleReferenceImageDrop}
-                          >
-                            <input
-                              type="file"
-                              id="referenceImageInput"
-                              className="hidden"
-                              accept="image/jpeg,image/jpg,image/png,image/gif"
-                              onChange={handleReferenceFileInputChange}
+                    {(designType === "interior" ||
+                      designType === "exterior") && (
+                      <>
+                        <div className="col-span-2">
+                          <div className="flex items-center mb-2.5">
+                            <Label className="text-sm">Geometric Input</Label>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="ml-2">
+                                  <HelpCircle className="w-4 h-4 text-slate-500" />
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent className="w-72">
+                                Adjusts focus on geometric shapes. Higher values
+                                create angular designs; lower values make them
+                                softer.
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                          <Slider
+                            disabled={isLoading}
+                            value={geometry_input}
+                            onValueChange={handleGeometryInputChange}
+                            min={0}
+                            max={100}
+                            step={1}
+                          />
+                          <div className="flex justify-between px-[2px] mt-2.5">
+                            <span className="text-xs text-slate-500">0</span>
+                            <span className="text-xs text-slate-500">25</span>
+                            <span className="text-xs text-slate-500">50</span>
+                            <span className="text-xs text-slate-500">75</span>
+                            <span className="text-xs text-slate-500">100</span>
+                          </div>
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="space-y-2">
+                            <Label className="text-sm">Image Type</Label>
+                            <Select
+                              disabled={isLoading}
+                              value={imageType}
+                              onValueChange={handleImageTypeChange}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select image type" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="3dmass">
+                                  3D Mass Model
+                                </SelectItem>
+                                <SelectItem value="drawing">
+                                  Architectural Drawing
+                                </SelectItem>
+                                <SelectItem value="wireframe">
+                                  Wireframe
+                                </SelectItem>
+                                <SelectItem value="construction">
+                                  Construction
+                                </SelectItem>
+                                <SelectItem value="photo">
+                                  Photorealistic
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="space-y-2">
+                            <Label className="text-sm">
+                              Processing Scenario
+                            </Label>
+                            <Select
+                              disabled={isLoading}
+                              value={scenario}
+                              onValueChange={handleScenarioChange}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select scenario" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="exact">Precise</SelectItem>
+                                <SelectItem value="creative">
+                                  Creative
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="space-y-2">
+                            <Label className="text-sm">Rendering Style</Label>
+                            <Select
+                              disabled={isLoading}
+                              value={renderStyle}
+                              onValueChange={handleRenderStyleChange}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select style" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="realistic">
+                                  Photorealistic
+                                </SelectItem>
+                                <SelectItem value="cgi">CGI Style</SelectItem>
+                                <SelectItem value="night">Nighttime</SelectItem>
+                                <SelectItem value="sketch">
+                                  Hand-drawn Sketch
+                                </SelectItem>
+                                <SelectItem value="watercolor">
+                                  Watercolor
+                                </SelectItem>
+                                <SelectItem value="illustration">
+                                  Illustration
+                                </SelectItem>
+                                <SelectItem value="none">No Style</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="space-y-2">
+                            <div className="flex items-center mb-2.5 mt-0.5">
+                              <Label className="text-sm">Render Quality</Label>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <div className="ml-2">
+                                    <HelpCircle className="w-4 h-4 text-slate-500" />
+                                  </div>
+                                </TooltipTrigger>
+                                <TooltipContent className="w-72">
+                                  Best quality will take longer to render, low
+                                  quality will render faster.
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
+                            <Select
+                              disabled={isLoading}
+                              value={renderspeed}
+                              onValueChange={handleRenderspeedChange}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select render quality" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="best">Best</SelectItem>
+                                <SelectItem value="high">High</SelectItem>
+                                <SelectItem value="medium">Medium</SelectItem>
+                                <SelectItem value="low">Low</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className={`col-span-2`}>
+                          <div className="space-y-2">
+                            <div className="flex items-center">
+                              <Label className="text-sm">Seed</Label>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <div className="ml-2">
+                                    <HelpCircle className="w-4 h-4 text-slate-500" />
+                                  </div>
+                                </TooltipTrigger>
+                                <TooltipContent className="w-72">
+                                  Unique number for design variation. Change it
+                                  to get a new result with the same settings.
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
+                            <div className="relative">
+                              <Input
+                                type="text"
+                                value={seed.toString()}
+                                onChange={handleSeedChange}
+                                className="w-full pr-10"
+                                placeholder="453463"
+                                disabled={isLoading}
+                              />
+                              <button
+                                onClick={handleRandomSeed}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded transition-colors"
+                                type="button"
+                              >
+                                <Shuffle className="w-4 h-4 text-slate-500" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="col-span-2">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <Label className="text-sm">Negative Prompt</Label>
+                              <p className="text-xs text-muted-foreground text-right">
+                                {negativePrompt.length}/200 characters
+                              </p>
+                            </div>
+                            <Textarea
+                              disabled={isLoading}
+                              value={negativePrompt}
+                              onChange={handleNegativePromptChange}
+                              className="resize-none bg-background"
+                              placeholder="Elements to exclude from generation..."
+                              rows={2}
+                              maxLength={200}
                             />
-                            {!referenceImageUrl && (
-                              <label
-                                htmlFor="referenceImageInput"
-                                className="flex flex-col items-center gap-2 py-8 cursor-pointer"
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {/* Style Transfer Specific Parameters */}
+                    {designType === "style-transfer" && (
+                      <>
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="flex items-center mb-2.5">
+                            <Label className="text-sm">Structure</Label>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="ml-2">
+                                  <HelpCircle className="w-4 h-4 text-slate-500" />
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                How much of the original structure to preserve
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                          <Slider
+                            disabled={isLoading}
+                            value={structure}
+                            onValueChange={handleStructureChange}
+                            min={0}
+                            max={1}
+                            step={0.05}
+                          />
+                          <div className="flex justify-between px-[2px] mt-2.5">
+                            <span className="text-xs text-slate-500">0</span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.2
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.4
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.6
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.8
+                            </span>
+                            <span className="text-xs text-slate-500">1</span>
+                          </div>
+                        </div>
+
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="flex items-center mb-2.5">
+                            <Label className="text-sm">
+                              Reference Image Weight
+                            </Label>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="ml-2">
+                                  <HelpCircle className="w-4 h-4 text-slate-500" />
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                How strongly to apply the reference image style
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                          <Slider
+                            disabled={isLoading}
+                            value={refimgweight}
+                            onValueChange={handleRefImgWeightChange}
+                            min={0}
+                            max={1}
+                            step={0.05}
+                          />
+                          <div className="flex justify-between px-[2px] mt-2.5">
+                            <span className="text-xs text-slate-500">0</span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.2
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.4
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.6
+                            </span>
+                            <span className="text-xs text-slate-500 -translate-x-[10%]">
+                              0.8
+                            </span>
+                            <span className="text-xs text-slate-500">1</span>
+                          </div>
+                        </div>
+
+                        <div className="col-span-2">
+                          <div className="space-y-2 design-prompt">
+                            <div className="flex items-center justify-between mt-2">
+                              <Label htmlFor="promptInput" className="text-sm">
+                                Style Transfer Prompt
+                              </Label>
+                              <p
+                                className={`text-xs text-muted-foreground text-right ${
+                                  prompt.length > 490 ? "text-red-500" : ""
+                                }`}
                               >
-                                <UploadIcon className="w-6 h-6 text-slate-400 dark:text-muted-foreground" />
-                                <p className="text-sm text-slate-400 dark:text-muted-foreground">
-                                  Upload Reference Image for Styling Inspiration
-                                </p>
-                              </label>
-                            )}
-                            {referenceImageUrl && (
-                              <div className="relative">
-                                <button
-                                  onClick={handleResetReferenceImage}
-                                  className="absolute top-2 right-2 p-1 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
-                                >
-                                  <X className="w-4 h-4" />
-                                </button>
-                                <img
-                                  src={referenceImageUrl}
-                                  alt="Reference Preview"
-                                  className="w-full object-fit rounded-lg"
-                                />
+                                {prompt.length}/500 characters
+                              </p>
+                            </div>
+
+                            <Textarea
+                              disabled={isLoading}
+                              id="promptStyleTransferInput"
+                              value={prompt}
+                              onChange={(e) =>
+                                setPrompt(e.target.value.substring(0, 500))
+                              }
+                              className="resize-none bg-background"
+                              placeholder="Description to guide the style transfer..."
+                              rows={3}
+                              maxLength={500}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Negative Prompt for Style Transfer - placed right after the prompt */}
+                        <div className="col-span-2">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <Label className="text-sm">Negative Prompt</Label>
+                              <p className="text-xs text-muted-foreground text-right">
+                                {negativePrompt.length}/200 characters
+                              </p>
+                            </div>
+                            <Textarea
+                              disabled={isLoading}
+                              value={negativePrompt}
+                              onChange={handleNegativePromptChange}
+                              className="resize-none bg-background"
+                              placeholder="Elements to exclude from generation..."
+                              rows={2}
+                              maxLength={200}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Style Mode and Seed in a flex row */}
+                        <div className="col-span-2">
+                          <div className="flex flex-row gap-4">
+                            <div className="flex-1 space-y-2 -mt-1">
+                              <Label className="text-sm">Style Mode</Label>
+                              <Select
+                                disabled={isLoading}
+                                value={styleMode}
+                                onValueChange={handleStyleModeChange}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select style mode" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="auto">Auto</SelectItem>
+                                  <SelectItem value="balanced">
+                                    Balanced
+                                  </SelectItem>
+                                  <SelectItem value="content">
+                                    Content-focused
+                                  </SelectItem>
+                                  <SelectItem value="style">
+                                    Style-focused
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="flex-1 space-y-2">
+                              <div className="flex items-center">
+                                <Label className="text-sm">Seed</Label>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <div className="ml-2">
+                                      <HelpCircle className="w-4 h-4 text-slate-500" />
+                                    </div>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    Unique number for design variation. Change
+                                    it to get a new result with the same
+                                    settings.
+                                  </TooltipContent>
+                                </Tooltip>
                               </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="space-y-2">
-                          <Label className="text-sm">Room Type</Label>
-                          <Select
-                            disabled={isLoading}
-                            value={roomType}
-                            onValueChange={handleRoomTypeChange}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select room type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="living room">
-                                Living Room
-                              </SelectItem>
-                              <SelectItem value="bedroom">Bedroom</SelectItem>
-                              <SelectItem value="kitchen">Kitchen</SelectItem>
-                              <SelectItem value="bathroom">Bathroom</SelectItem>
-                              <SelectItem value="dining room">
-                                Dining Room
-                              </SelectItem>
-                              <SelectItem value="office">Office</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2 sm:col-span-1">
-                        <div className="space-y-2">
-                          <Label className="text-sm">Room Style</Label>
-                          <Select
-                            disabled={isLoading}
-                            value={roomStyle}
-                            onValueChange={handleRoomStyleChange}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select room style" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="modern">Modern</SelectItem>
-                              <SelectItem value="traditional">
-                                Traditional
-                              </SelectItem>
-                              <SelectItem value="minimalist">
-                                Minimalist
-                              </SelectItem>
-                              <SelectItem value="industrial">
-                                Industrial
-                              </SelectItem>
-                              <SelectItem value="scandinavian">
-                                Scandinavian
-                              </SelectItem>
-                              <SelectItem value="bohemian">Bohemian</SelectItem>
-                              <SelectItem value="mid-century">
-                                Mid-Century
-                              </SelectItem>
-                              <SelectItem value="coastal">Coastal</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-
-                      <div className="col-span-2">
-                        <div className="space-y-2">
-                          <Label className="text-sm">Processing Scenario</Label>
-                          <div className="flex items-center space-x-4 mt-2">
-                            <div className="flex items-center space-x-2">
-                              <input
-                                type="radio"
-                                id="precise-scenario"
-                                name="scenario"
-                                value="precise"
-                                checked={scenario === "precise"}
-                                onChange={() => handleScenarioChange("precise")}
-                                disabled={isLoading}
-                                className="h-4 w-4"
-                              />
-                              <label
-                                htmlFor="precise-scenario"
-                                className="text-sm"
-                              >
-                                Precise
-                              </label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <input
-                                type="radio"
-                                id="creative-scenario"
-                                name="scenario"
-                                value="creative"
-                                checked={scenario === "creative"}
-                                onChange={() =>
-                                  handleScenarioChange("creative")
-                                }
-                                disabled={isLoading}
-                                className="h-4 w-4"
-                              />
-                              <label
-                                htmlFor="creative-scenario"
-                                className="text-sm"
-                              >
-                                Creative
-                              </label>
+                              <div className="relative">
+                                <Input
+                                  type="text"
+                                  value={seed.toString()}
+                                  onChange={handleSeedChange}
+                                  className="w-full pr-10"
+                                  placeholder="453463"
+                                  disabled={isLoading}
+                                />
+                                <button
+                                  onClick={handleRandomSeed}
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded transition-colors"
+                                  type="button"
+                                >
+                                  <Shuffle className="w-4 h-4 text-slate-500" />
+                                </button>
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    </>
-                  )}
+                      </>
+                    )}
+
+                    {designType === "virtual-staging" && (
+                      <>
+                        <div className="col-span-2">
+                          <div className="space-y-2">
+                            <Label className="text-sm">Reference Image</Label>
+                            <div
+                              className="rounded-lg border border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors bg-background duration-0 upload-image"
+                              onDragOver={handleDragOver}
+                              onDrop={handleReferenceImageDrop}
+                            >
+                              <input
+                                type="file"
+                                id="referenceImageInput"
+                                className="hidden"
+                                accept="image/jpeg,image/jpg,image/png,image/gif"
+                                onChange={handleReferenceFileInputChange}
+                              />
+                              {!referenceImageUrl && (
+                                <label
+                                  htmlFor="referenceImageInput"
+                                  className="flex flex-col items-center gap-2 py-8 cursor-pointer"
+                                >
+                                  <UploadIcon className="w-6 h-6 text-slate-400 dark:text-muted-foreground" />
+                                  <p className="text-sm text-slate-400 dark:text-muted-foreground">
+                                    Upload Reference Image for Styling
+                                    Inspiration
+                                  </p>
+                                </label>
+                              )}
+                              {referenceImageUrl && (
+                                <div className="relative">
+                                  <button
+                                    onClick={handleResetReferenceImage}
+                                    className="absolute top-2 right-2 p-1 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
+                                  >
+                                    <X className="w-4 h-4" />
+                                  </button>
+                                  <img
+                                    src={referenceImageUrl}
+                                    alt="Reference Preview"
+                                    className="w-full object-fit rounded-lg"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="space-y-2">
+                            <Label className="text-sm">Room Type</Label>
+                            <Select
+                              disabled={isLoading}
+                              value={roomType}
+                              onValueChange={handleRoomTypeChange}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select room type" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="living room">
+                                  Living Room
+                                </SelectItem>
+                                <SelectItem value="bedroom">Bedroom</SelectItem>
+                                <SelectItem value="kitchen">Kitchen</SelectItem>
+                                <SelectItem value="bathroom">
+                                  Bathroom
+                                </SelectItem>
+                                <SelectItem value="dining room">
+                                  Dining Room
+                                </SelectItem>
+                                <SelectItem value="office">Office</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="space-y-2">
+                            <Label className="text-sm">Room Style</Label>
+                            <Select
+                              disabled={isLoading}
+                              value={roomStyle}
+                              onValueChange={handleRoomStyleChange}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select room style" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="modern">Modern</SelectItem>
+                                <SelectItem value="traditional">
+                                  Traditional
+                                </SelectItem>
+                                <SelectItem value="minimalist">
+                                  Minimalist
+                                </SelectItem>
+                                <SelectItem value="industrial">
+                                  Industrial
+                                </SelectItem>
+                                <SelectItem value="scandinavian">
+                                  Scandinavian
+                                </SelectItem>
+                                <SelectItem value="bohemian">
+                                  Bohemian
+                                </SelectItem>
+                                <SelectItem value="mid-century">
+                                  Mid-Century
+                                </SelectItem>
+                                <SelectItem value="coastal">Coastal</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="col-span-2">
+                          <div className="space-y-2">
+                            <Label className="text-sm">
+                              Processing Scenario
+                            </Label>
+                            <div className="flex items-center space-x-4 mt-2">
+                              <div className="flex items-center space-x-2">
+                                <input
+                                  type="radio"
+                                  id="precise-scenario"
+                                  name="scenario"
+                                  value="precise"
+                                  checked={scenario === "precise"}
+                                  onChange={() =>
+                                    handleScenarioChange("precise")
+                                  }
+                                  disabled={isLoading}
+                                  className="h-4 w-4"
+                                />
+                                <label
+                                  htmlFor="precise-scenario"
+                                  className="text-sm"
+                                >
+                                  Precise
+                                </label>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                <input
+                                  type="radio"
+                                  id="creative-scenario"
+                                  name="scenario"
+                                  value="creative"
+                                  checked={scenario === "creative"}
+                                  onChange={() =>
+                                    handleScenarioChange("creative")
+                                  }
+                                  disabled={isLoading}
+                                  className="h-4 w-4"
+                                />
+                                <label
+                                  htmlFor="creative-scenario"
+                                  className="text-sm"
+                                >
+                                  Creative
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           <Button
             type="submit"

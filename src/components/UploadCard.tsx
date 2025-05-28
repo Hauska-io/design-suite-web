@@ -314,8 +314,12 @@ export default function UploadCard({
       return;
     }
 
-    // Prompt is required for all design types except style-transfer
-    if (designType !== "style-transfer" && !prompt.trim()) {
+    // Prompt is required for all design types except style-transfer and render-enhancer
+    if (
+      designType !== "style-transfer" &&
+      designType !== "render-enhancer" &&
+      !prompt.trim()
+    ) {
       toast.error("Prompt is required");
       return;
     }

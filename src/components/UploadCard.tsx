@@ -314,12 +314,8 @@ export default function UploadCard({
       return;
     }
 
-    // Prompt is required for all design types except style-transfer and render-enhancer
-    if (
-      designType !== "style-transfer" &&
-      designType !== "render-enhancer" &&
-      !prompt.trim()
-    ) {
+    // Prompt is required for all design types except style-transfer
+    if (designType !== "style-transfer" && !prompt.trim()) {
       toast.error("Prompt is required");
       return;
     }
@@ -674,34 +670,33 @@ export default function UploadCard({
             </div>
           )}
 
-          {designType !== "style-transfer" &&
-            designType !== "render-enhancer" && (
-              <div className="space-y-2 design-prompt">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="promptInput" className="font-semibold">
-                    Design Prompt
-                  </Label>
-                  <p
-                    className={`text-xs text-muted-foreground text-right ${
-                      prompt.length > 490 ? "text-red-500" : ""
-                    }`}
-                  >
-                    {prompt.length}/500 characters
-                  </p>
-                </div>
-
-                <Textarea
-                  disabled={isLoading}
-                  id="promptInput"
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value.substring(0, 500))}
-                  className="resize-none bg-background"
-                  placeholder="Transform an existing architectural blueprint into a modern, AI-enhanced design with sleek geometric lines and a vibrant neon finish..."
-                  rows={4}
-                  maxLength={500}
-                />
+          {designType !== "style-transfer" && (
+            <div className="space-y-2 design-prompt">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="promptInput" className="font-semibold">
+                  Design Prompt
+                </Label>
+                <p
+                  className={`text-xs text-muted-foreground text-right ${
+                    prompt.length > 490 ? "text-red-500" : ""
+                  }`}
+                >
+                  {prompt.length}/500 characters
+                </p>
               </div>
-            )}
+
+              <Textarea
+                disabled={isLoading}
+                id="promptInput"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value.substring(0, 500))}
+                className="resize-none bg-background"
+                placeholder="Transform an existing architectural blueprint into a modern, AI-enhanced design with sleek geometric lines and a vibrant neon finish..."
+                rows={4}
+                maxLength={500}
+              />
+            </div>
+          )}
 
           {designType !== "render-enhancer" && (
             <div className="py-2 custom-settings">

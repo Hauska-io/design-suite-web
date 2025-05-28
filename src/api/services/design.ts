@@ -94,7 +94,7 @@ export const designService = {
       formData.append("image", options.imageFile);
     }
 
-    if (options.seed) formData.append("seed", options.seed.toString());
+    // if (options.seed) formData.append("seed", options.seed.toString());
     if (options.prompt) formData.append("prompt", options.prompt);
 
     // Render Enhancer specific parameters with default values

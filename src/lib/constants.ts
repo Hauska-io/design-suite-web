@@ -57,8 +57,10 @@ export const joyrideSteps: any = [
       "For additional support and help, you can access our Zendesk help center using this widget.",
     styles: {
       spotlight: {
-        borderRadius: "50%",
+        visibility: "hidden",
       },
     },
+    disableBeacon: true,
+    hideFooter: false,
   },
 ];

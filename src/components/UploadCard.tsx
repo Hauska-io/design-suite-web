@@ -1454,27 +1454,6 @@ export default function UploadCard({
                           </div>
                         </div>
 
-                        {/* Negative Prompt for Virtual Staging */}
-                        <div className="col-span-2">
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <Label className="text-sm">Negative Prompt</Label>
-                              <p className="text-xs text-muted-foreground text-right">
-                                {negativePrompt.length}/200 characters
-                              </p>
-                            </div>
-                            <Textarea
-                              disabled={isLoading}
-                              value={negativePrompt}
-                              onChange={handleNegativePromptChange}
-                              className="resize-none bg-background"
-                              placeholder="Elements to exclude from generation..."
-                              rows={2}
-                              maxLength={200}
-                            />
-                          </div>
-                        </div>
-
                         <div className="col-span-2">
                           <div className="space-y-2">
                             <Label className="text-sm">

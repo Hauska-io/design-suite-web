@@ -135,6 +135,8 @@ export const designService = {
     if (options.roomstyle) formData.append("roomstyle", options.roomstyle);
     if (options.scenario) formData.append("scenario", options.scenario);
     if (options.seed) formData.append("seed", options.seed.toString());
+    if (options.negative_prompt)
+      formData.append("negative_prompt", options.negative_prompt);
 
     const response = await designApiClient.post<VirtualStagingResponse>(
       "/design/virtual-staging",

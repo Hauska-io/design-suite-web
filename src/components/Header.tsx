@@ -1,18 +1,11 @@
 import { useEffect, useState } from "react";
-import ThemeToggle from "./ThemeToggle";
 import { Button } from "./ui/button";
 import { useLocation, useNavigate } from "react-router-dom";
-import { LogOut, Info } from "lucide-react";
-import { useAuth } from "@/lib/contexts/AuthContext";
-import { DesignGuidelinesDialog } from "./DesignGuidelinesDialog";
+import { Info, LogOut } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
-// import {
-//   DropdownMenu,
-//   DropdownMenuContent,
-//   DropdownMenuItem,
-//   DropdownMenuTrigger,
-//   DropdownMenuSeparator,
-// } from "./ui/dropdown-menu";
+import { useAuth } from "@/lib/contexts/AuthContext";
+import ThemeToggle from "./ThemeToggle";
+import DesignGuidelinesDialog from "./DesignGuidelinesDialog";
 
 export default function Header({
   setRunTour,
@@ -21,55 +14,46 @@ export default function Header({
 }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated, logout } = useAuth();
-  const isAuthPage = ["/login", "/register"].includes(location.pathname);
 
-  const handleLogout = async () => {
-    await logout();
-  };
+  const { isAuthenticated, logout } = useAuth();
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  const isAuthPage = ["/login", "/register"].includes(location.pathname);
 
   const startTour = () => {
     setRunTour(true);
   };
-
-  const [isDarkMode, setIsDarkMode] = useState(false);
 
   useEffect(() => {
     const currentTheme = document.documentElement.classList.contains("dark");
     setIsDarkMode(currentTheme);
   }, []);
 
-  // const handleNavigateToProfile = () => {
-  //   navigate("/profile");
-  // };
-
   return (
     <header className="flex justify-between items-center mb-8">
       <div className="flex items-center gap-2">
         <img
-          src="/hauska-io-dark.png"
+          src="/hauska-io-black.svg"
           alt="Hauska Design API"
-          className="w-40 sm:w-48 dark:hidden"
+          className="w-40 sm:w-48 dark:hidden hidden md:block"
         />
         <img
-          src="/hauska-io-white.png"
+          src="/hauska-io-white.svg"
           alt="Hauska Design API"
-          className="w-40 sm:w-48 hidden dark:block"
+          className="w-40 sm:w-48 hidden md:block"
         />
-        {/* <h1 className="block sm:hidden text-2xl  font-bold text-black dark:text-white">
-          Hauska
-        </h1>
-        <div className="hidden sm:block">
-          <h1 className="text-2xl md:text-3xl font-bold text-black dark:text-white">
-            Hauska Design API
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Transform Your Designs with AI
-          </p>
-        </div> */}
+        <img
+          src="/hauska-dark.svg"
+          alt="Hauska Design API"
+          className="w-8 dark:hidden block md:hidden"
+        />
+        <img
+          src="/hauska-white.svg"
+          alt="Hauska Design API"
+          className="w-8 block md:hidden"
+        />
       </div>
       <div className="flex items-center gap-2 header-buttons">
-        {/* Tooltip for Theme Toggle */}
         <Tooltip>
           <TooltipTrigger asChild>
             <div>
@@ -103,7 +87,7 @@ export default function Header({
               <TooltipTrigger asChild>
                 <Button
                   variant="outline"
-                  className="flex items-center gap-2 border hover:bg-muted-foreground/5 transition-colors w-10"
+                  className="flex items-center gap-2 border hover:bg-muted-foreground/5 transition-colors w-10 h-full"
                   onClick={startTour}
                 >
                   <Info />
@@ -114,37 +98,15 @@ export default function Header({
               </TooltipContent>
             </Tooltip>
             <DesignGuidelinesDialog />
+
             <Button
               variant="outline"
-              className="flex items-center gap-2 border hover:bg-muted-foreground/5 transition-colors text-red-500"
-              onClick={handleLogout}
+              onClick={logout}
+              className="hover:border-red-400 hover:!text-red-400"
             >
-              <LogOut className="h-4 w-4" />
-              Log Out
+              <LogOut />
+              Logout
             </Button>
-            {/* <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="flex items-center gap-2">
-                  <User className="h-4 w-4" />
-                  {user?.first_name || "Profile"}
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleNavigateToProfile}>
-                  <User className="h-4 w-4 mr-2" />
-                  My Account
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={handleLogout}
-                  className="text-red-500 focus:text-red-500"
-                >
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Log Out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu> */}
           </>
         )}
       </div>

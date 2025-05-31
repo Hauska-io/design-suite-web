@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { Download, Link2, Wand2 } from "lucide-react";
+import { Download, Link2, Wand2, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import { useChatContext } from "@/lib/contexts/ChatContext";
 
 interface ResultCardProps {
   result: {
@@ -21,6 +22,7 @@ export default function ResultCard({
 }: ResultCardProps) {
   const [activeTab, setActiveTab] = useState("side-by-side");
   const [sliderPosition, setSliderPosition] = useState(50);
+  const { setSelectedChatFile } = useChatContext();
 
   const handleCopyUrl = async () => {
     if (result?.resultImageUrl) {
@@ -54,6 +56,32 @@ export default function ResultCard({
       }
     } else {
       toast.error("No image to download");
+    }
+  };
+
+  const handleAddToChat = async () => {
+    if (result?.resultImageUrl) {
+      try {
+        // For URLs, fetch the image and convert to a file
+        const response = await fetch(result.resultImageUrl);
+        const blob = await response.blob();
+        const file = new File([blob], "design-result.png", { type: blob.type });
+
+        // Create a preview URL for the file
+        const previewUrl = URL.createObjectURL(blob);
+
+        // Set the selected file for the chat
+        setSelectedChatFile({
+          file,
+          previewUrl,
+          type: "image",
+        });
+      } catch (error) {
+        console.error("Failed to add image to chat:", error);
+        toast.error("Failed to add image to chat");
+      }
+    } else {
+      toast.error("No image to add to chat");
     }
   };
 
@@ -160,6 +188,15 @@ export default function ResultCard({
                     <Link2 className="w-4 h-4" />
                     <span className="hidden sm:inline">Copy Link</span>
                   </Button>
+
+                  <Button
+                    variant="outline"
+                    className="flex-1 sm:flex-initial px-3 flex items-center gap-2 hover:bg-muted-foreground/5 transition-colors"
+                    onClick={handleAddToChat}
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                    <span className="hidden sm:inline">Add to Chat</span>
+                  </Button>
                 </div>
               </div>
 
@@ -168,14 +205,14 @@ export default function ResultCard({
                   <img
                     src={result.inputImageUrl}
                     alt="Before"
-                    className="w-full h-full object-cover rounded-lg"
+                    className="w-full h-full object-contain rounded-lg"
                   />
                 )}
                 {activeTab === "after" && (
                   <img
                     src={result.resultImageUrl}
                     alt="After"
-                    className="w-full h-full object-cover rounded-lg"
+                    className="w-full h-full object-contain rounded-lg"
                   />
                 )}
                 {activeTab === "side-by-side" && (

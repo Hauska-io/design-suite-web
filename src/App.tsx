@@ -3,6 +3,7 @@ import {
   Routes,
   Route,
   Navigate,
+  useLocation,
 } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Header from "./components/Header";
@@ -15,89 +16,78 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { ChatWidget } from "./components/ChatWidget";
 import ConstellationCanvas from "./components/ConstellationCanvas";
 import { Toaster } from "sonner";
-import { AuthProvider, useAuth } from "./lib/contexts/AuthContext";
 import Joyride, { CallBackProps } from "react-joyride";
-import { useLocation } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider, useAuth } from "@/lib/contexts/AuthContext";
+import { joyrideSteps } from "./lib/constants";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,
+      retry: 1,
+    },
+  },
+});
+
+import { ZendeskChat } from "./components/ZendeskChat";
+
+function ZendeskWrapper() {
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    const handleError = () => {
+      setHasError(true);
+      const zendeskScripts = document.querySelectorAll(
+        'script[id="ze-snippet"]'
+      );
+      zendeskScripts.forEach((script) => {
+        document.body.removeChild(script);
+      });
+    };
+
+    window.addEventListener("error", handleError);
+    return () => window.removeEventListener("error", handleError);
+  }, []);
+
+  if (hasError) {
+    return null;
+  }
+
+  try {
+    return <ZendeskChat />;
+  } catch (e) {
+    console.error("Error rendering Zendesk:", e);
+    return null;
+  }
+}
+
 function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
-  const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
+  const { isAuthenticated, loading } = useAuth();
   const isPublicRoute =
     location.pathname === "/login" || location.pathname === "/register";
+
+  const [processingTime, setProcessingTime] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [runTour, setRunTour] = useState(false);
+
   const [result, setResult] = useState<{
     inputImageUrl: string;
     resultImageUrl: string;
     status: "starting" | "processing" | "success";
   } | null>(null);
-  const [processingTime, setProcessingTime] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
-  const [runTour, setRunTour] = useState(false);
-
-  const steps: any = [
-    {
-      target: "body", // full-page overlay, centered
-      content:
-        "Welcome to Hauska! This brief tour will guide you through the key features of your workspace.",
-      placement: "center", // optional, but reinforces center alignment
-      disableBeacon: true, // ensures the step opens automatically
-    },
-    {
-      target: ".header-buttons",
-      content:
-        "Use the header controls to personalize your experience: toggle between light and dark mode, replay this tour, access the user guide, or securely log out of your account.",
-    },
-    {
-      target: ".upload-image",
-      content:
-        "Begin by uploading an image of the space. You may drag and drop a file into this field or click to select one from your device.",
-    },
-    {
-      target: ".design-prompt",
-      content:
-        "Provide a brief description of your design vision. This prompt will guide the AI in generating tailored results based on your input.",
-    },
-    {
-      target: ".design-type",
-      content:
-        "Select the appropriate design category. Choose 'Interior Design' for indoor spaces or 'Exterior Design' for outdoor environments.",
-    },
-    {
-      target: ".custom-settings",
-      content:
-        "Adjust the available parameters to customize your design output. These settings allow you to fine-tune elements such as sharpness and AI creativity.",
-    },
-    {
-      target: ".design-button",
-      content:
-        "Once all inputs are set, click here to initiate the AI design process and generate your transformed concept.",
-    },
-    {
-      target: ".result-card",
-      content:
-        "Here you can view the AI-generated design based on your inputs. Review the outcome, compare with the original, and download or refine as needed.",
-    },
-    {
-      target: "#chat-widget",
-      content:
-        "Need assistance with your designs? Our AI assistant, powered by Perplexity, is available below to help.",
-      styles: {
-        spotlight: {
-          borderRadius: "50%",
-        },
-      },
-    },
-  ];
 
   useEffect(() => {
     const hasSeenTour = localStorage.getItem("hasSeenJoyride");
-    if (!hasSeenTour && isAuthenticated && !isPublicRoute) {
+    if (!hasSeenTour && !isPublicRoute && isAuthenticated) {
       const delay = setTimeout(() => {
         setRunTour(true);
       }, 2000);
       return () => clearTimeout(delay);
     }
-  }, [isAuthenticated, isPublicRoute]);
+  }, [isPublicRoute, isAuthenticated]);
 
   const handleTourCallback = (data: CallBackProps) => {
     const { status } = data;
@@ -107,19 +97,19 @@ function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
     }
   };
 
-  if (loading) {
+  if (loading && !isPublicRoute) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
     <>
-      {isAuthenticated && !isPublicRoute && (
+      {!isPublicRoute && isAuthenticated && (
         <Joyride
-          steps={steps}
+          steps={joyrideSteps}
           run={runTour}
           continuous={true}
           showSkipButton={true}
@@ -204,15 +194,15 @@ function AppContent({ isDarkMode }: { isDarkMode: boolean }) {
         </div>
       </div>
       <Toaster position="top-center" richColors />
+      <ZendeskWrapper />
     </>
   );
 }
 
 export default function App() {
-  const [isDarkMode, setIsDarkMode] = useState(false); // Define state for dark mode
+  const [isDarkMode, setIsDarkMode] = useState(false);
 
   useEffect(() => {
-    // Check the current theme preference and set the initial state
     const prefersDark = window.matchMedia(
       "(prefers-color-scheme: dark)"
     ).matches;
@@ -222,7 +212,6 @@ export default function App() {
     document.documentElement.classList.toggle("dark", isDark);
   }, []);
 
-  // Listen for theme changes dynamically
   useEffect(() => {
     const handleThemeChange = () => {
       const isDark = document.documentElement.classList.contains("dark");
@@ -239,10 +228,12 @@ export default function App() {
   }, []);
 
   return (
-    <Router>
-      <AuthProvider>
-        <AppContent isDarkMode={isDarkMode} />
-      </AuthProvider>
-    </Router>
+    <QueryClientProvider client={queryClient}>
+      <Router>
+        <AuthProvider>
+          <AppContent isDarkMode={isDarkMode} />
+        </AuthProvider>
+      </Router>
+    </QueryClientProvider>
   );
 }

@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, Wand2, Layers, Sparkles } from "lucide-react";
-import { useAuth } from "@/lib/contexts/AuthContext";
 import { toast } from "sonner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
@@ -14,6 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useRegister } from "@/hooks/useAuth";
+import { trackAuth } from "@/lib/vercelAnalytics";
 
 const INDUSTRY_ASSOCIATIONS = [
   "American Institute of Building Design (AIBD)",
@@ -32,10 +33,10 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showExtendedForm, setShowExtendedForm] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [passwordMatch, setPasswordMatch] = useState(true);
   const navigate = useNavigate();
-  const { register } = useAuth();
+
+  const { mutate: register, isPending: loading } = useRegister();
 
   const [formData, setFormData] = useState({
     first_name: "",
@@ -57,18 +58,16 @@ export function RegisterPage() {
         [id]: value,
       };
 
-      // Check password match when either password field changes
       if (id === "password" || id === "confirmPassword") {
         const otherValue =
           id === "password"
             ? newFormData.confirmPassword
             : newFormData.password;
 
-        // Only validate if both fields have content
         if (value && otherValue) {
           setPasswordMatch(value === otherValue);
         } else {
-          setPasswordMatch(true); // Reset validation if either field is empty
+          setPasswordMatch(true);
         }
       }
 
@@ -104,33 +103,51 @@ export function RegisterPage() {
       return;
     }
 
-    setLoading(true);
+    const registerData = {
+      first_name: formData.first_name,
+      last_name: formData.last_name,
+      email: formData.email,
+      password: formData.password,
+      company_name: formData.company_name,
+      phone_number: formData.phone_number,
+      industry_association: formData.industry_association,
+      is_student: formData.is_student,
+    };
 
-    try {
-      const registerData = {
-        first_name: formData.first_name,
-        last_name: formData.last_name,
-        email: formData.email,
-        password: formData.password,
-        company_name: formData.company_name,
-        phone_number: formData.phone_number,
-        industry_association: formData.industry_association,
-        is_student: formData.is_student,
-      };
+    register(registerData, {
+      onSuccess: (response) => {
+        console.log("Full registration response:", response);
+        const { registerResponse, autoLoginSuccess } = response;
 
-      console.log(registerData);
+        if (registerResponse.status === "error") {
+          toast.error(registerResponse.message || "Registration failed");
+          return;
+        }
 
-      await register(registerData);
-      toast.success("Your account has been created successfully");
-      navigate("/login");
-    } catch (error: any) {
-      // Get the error message from the API response
-      const errorMessage =
-        error.message || "Failed to register. Please try again.";
-      toast.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
+        trackAuth.register();
+
+        if (autoLoginSuccess) {
+          toast.success(
+            "Your account has been created! Redirecting to home..."
+          );
+          // Add a small delay to ensure token is properly set
+          setTimeout(() => {
+            // Navigate to the main home page, not dashboard (which doesn't exist)
+            navigate("/");
+          }, 500);
+        } else {
+          // If auto-login failed, redirect to login page
+          toast.success("Account created successfully. Please log in.");
+          navigate("/login");
+        }
+      },
+      onError: (error: any) => {
+        console.error("Registration error:", error);
+        const errorMessage =
+          error.message || "Failed to register. Please try again.";
+        toast.error(errorMessage);
+      },
+    });
   };
 
   return (

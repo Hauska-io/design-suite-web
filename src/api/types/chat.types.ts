@@ -1,14 +1,14 @@
 export interface Message {
-  id: string;
+  _id: string;
   query_message?: string;
   response_message?: string;
-  role: "user" | "assistant";
   created_at: string;
   user_id: string;
-}
-
-export interface SendMessageRequest {
-  message: string;
+  image_url?: string;
+  citations?: string[];
+  document_url?: string;
+  file_name?: string;
+  file_type?: string;
 }
 
 export interface SendMessageResponse {
@@ -16,6 +16,8 @@ export interface SendMessageResponse {
   message: string;
   data: {
     response: string;
+    image_url?: string;
+    citations?: string[];
   };
   meta: null;
 }
@@ -26,4 +28,19 @@ export interface ListMessagesResponse {
   data: {
     chats: Message[];
   };
+  meta: null;
+}
+
+export interface DeleteMessageResponse {
+  status: string;
+  message: string;
+  data: null;
+  meta: null;
+}
+
+export interface ClearChatResponse {
+  status: string;
+  message: string;
+  data: null;
+  meta: null;
 }

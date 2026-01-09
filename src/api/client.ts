@@ -1,8 +1,7 @@
 import axios, { AxiosInstance } from "axios";
 
 const BASE_API_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  "https://stg-hauska-mvp-server-2cqa8.ondigitalocean.app";
+  import.meta.env.VITE_API_BASE_URL || "https://api.copilot.hauska.io";
 
 const createApiClient = (baseURL: string): AxiosInstance => {
   const client = axios.create({
